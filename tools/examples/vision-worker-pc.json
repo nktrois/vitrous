@@ -1,0 +1,16 @@
+{
+  "lmstudio_url": "http://127.0.0.1:1234",
+  "transport": [
+    "ssh",
+    "-T",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "printer-host",
+    "python3",
+    "-B",
+    "/opt/vitrous/app/agents/server.py",
+    "--vision-worker"
+  ]
+}

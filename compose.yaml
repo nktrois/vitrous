@@ -1,0 +1,38 @@
+name: "vitrous"
+services:
+  app:
+    build:
+      context: "."
+    image: "vitrous:0.1.0"
+    restart: "unless-stopped"
+    # Linux Docker Engine. The application itself listens only on loopback.
+    network_mode: "host"
+    user: "10001:10001"
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      ATELIER_DATA: "/data"
+      ATELIER_PORT: "${ATELIER_PORT:-8771}"
+      ATELIER_PUBLIC_URL: "${ATELIER_PUBLIC_URL:-http://localhost:8771}"
+      ATELIER_ALLOWED_HOSTS: "${ATELIER_ALLOWED_HOSTS:-}"
+      ATELIER_EMBED_ORIGIN: "${ATELIER_EMBED_ORIGIN:-}"
+      ATELIER_NTFY_URL: "${ATELIER_NTFY_URL:-http://127.0.0.1:2586}"
+      ATELIER_OLLAMA_URL: "${ATELIER_OLLAMA_URL:-http://127.0.0.1:11434}"
+      ATELIER_OLLAMA_EXCLUDE: "${ATELIER_OLLAMA_EXCLUDE:-}"
+      ATELIER_UNVERIFIED_CONTROL: "${ATELIER_UNVERIFIED_CONTROL:-}"
+      ATELIER_LANGUAGE: "${ATELIER_LANGUAGE:-}"
+    volumes:
+      - "vitrous-data:/data"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: "256m"
+    cpus: 0.5
+    pids_limit: 64
+    stop_grace_period: "20s"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "3m"
+        max-file: "2"
+volumes:
+  vitrous-data: {}

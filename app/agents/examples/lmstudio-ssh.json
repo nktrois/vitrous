@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vitrous": {
+      "command": "ssh",
+      "args": ["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "StrictHostKeyChecking=yes", "printer-host", "python3", "-B", "/opt/vitrous/app/agents/server.py", "--stdio", "--read-only"]
+    }
+  }
+}

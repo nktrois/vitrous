@@ -1,0 +1,196 @@
+{
+  "version": "1.0.0",
+  "slicer": "OrcaSlicer 2.5.2",
+  "printer": "Flashforge Creator 5 Pro 0.4 nozzle",
+  "capabilities": {
+    "tools": 4,
+    "bed_mm": [
+      256,
+      256,
+      256
+    ],
+    "nozzle_max_celsius": 320,
+    "bed_max_celsius": 110,
+    "chamber_max_celsius": 65
+  },
+  "processes": [
+    "quality-020",
+    "quality-020-supports",
+    "strong-020"
+  ],
+  "mixed_families_require_qualified_recipe": true,
+  "qualified_mixed_recipes": [
+    {
+      "id": "pla-petg",
+      "families": ["PETG", "PLA"],
+      "bed_celsius": 65.0,
+      "initial_bed_celsius": 65.0,
+      "chamber_celsius": 0.0,
+      "physical_qualification": "trial",
+      "note": "PLA and PETG barely bond to each other: parts must hold mechanically (inlay, dovetail, captive geometry). Shared textured-plate target of 65 °C, no chamber heat; open the lid for PLA."
+    },
+    {
+      "id": "pla-petg-tpu",
+      "families": ["PETG", "PLA", "TPU-95A"],
+      "bed_celsius": 65.0,
+      "initial_bed_celsius": 65.0,
+      "chamber_celsius": 0.0,
+      "physical_qualification": "trial",
+      "note": "PLA and PETG barely bond; TPU 95A bonds to PLA. Keep every part mechanically held, put TPU in its own toolhead, shared textured-plate target of 65 °C, no chamber heat; open the lid for PLA."
+    }
+,
+    {
+      "id": "pla-petg-asa-tpu",
+      "families": ["ASA", "PETG", "PLA", "TPU-95A"],
+      "bed_celsius": 65.0,
+      "initial_bed_celsius": 65.0,
+      "chamber_celsius": 0.0,
+      "chamber_override": true,
+      "physical_qualification": "trial",
+      "note": "ASA only for small inlays held inside the PLA and away from the plate: it prints without chamber heat because PLA cannot take it, so expect weaker ASA layers. Shared 65 °C plate. ASA releases styrene: ventilate the room when the lid is open."
+    }
+  ],
+  "profiles": {
+    "pla": {
+      "id": "pla",
+      "name": "Generic PLA @FF C5P",
+      "family": "PLA",
+      "vendor": "Generic",
+      "nozzle_celsius": 210.0,
+      "initial_nozzle_celsius": 220.0,
+      "bed_celsius": 55.0,
+      "initial_bed_celsius": 55.0,
+      "enabled_for_preparation": true,
+      "source": "https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/resources/profiles/Flashforge/filament/Generic%20PLA%20%40FF%20C5P.json",
+      "physical_qualification": "not_claimed",
+      "exact_grade_confirmation_required": true
+    },
+    "pla-silk": {
+      "id": "pla-silk",
+      "name": "Generic PLA Silk @FF C5P",
+      "family": "PLA",
+      "vendor": "Generic",
+      "nozzle_celsius": 230.0,
+      "initial_nozzle_celsius": 230.0,
+      "bed_celsius": 55.0,
+      "initial_bed_celsius": 55.0,
+      "enabled_for_preparation": true,
+      "source": "https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/resources/profiles/Flashforge/filament/Generic%20PLA%20Silk%20%40FF%20C5P.json",
+      "physical_qualification": "not_claimed",
+      "exact_grade_confirmation_required": true
+    },
+    "tpu-90a": {
+      "id": "tpu-90a",
+      "name": "Generic TPU-90A @FF C5P",
+      "family": "TPU-90A",
+      "vendor": "Generic",
+      "nozzle_celsius": 230.0,
+      "initial_nozzle_celsius": 230.0,
+      "bed_celsius": 35.0,
+      "initial_bed_celsius": 35.0,
+      "enabled_for_preparation": true,
+      "source": "https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/resources/profiles/Flashforge/filament/Generic%20TPU-90A%20%40FF%20C5P.json",
+      "physical_qualification": "not_claimed",
+      "exact_grade_confirmation_required": true
+    },
+    "tpu-95a": {
+      "id": "tpu-95a",
+      "name": "Generic TPU-95A @FF C5P",
+      "family": "TPU-95A",
+      "vendor": "Generic",
+      "nozzle_celsius": 230.0,
+      "initial_nozzle_celsius": 230.0,
+      "bed_celsius": 35.0,
+      "initial_bed_celsius": 35.0,
+      "enabled_for_preparation": true,
+      "source": "https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/resources/profiles/Flashforge/filament/Generic%20TPU-95A%20%40FF%20C5P.json",
+      "physical_qualification": "not_claimed",
+      "exact_grade_confirmation_required": true
+    },
+    "tpu-64d": {
+      "id": "tpu-64d",
+      "name": "Generic TPU-64D @FF C5P",
+      "family": "TPU-64D",
+      "vendor": "Generic",
+      "nozzle_celsius": 230.0,
+      "initial_nozzle_celsius": 230.0,
+      "bed_celsius": 35.0,
+      "initial_bed_celsius": 35.0,
+      "enabled_for_preparation": true,
+      "source": "https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/resources/profiles/Flashforge/filament/Generic%20TPU-64D%20%40FF%20C5P.json",
+      "physical_qualification": "not_claimed",
+      "exact_grade_confirmation_required": true
+    },
+    "bvoh": {
+      "id": "bvoh",
+      "name": "Generic BVOH @FF C5P",
+      "family": "BVOH",
+      "vendor": "Generic",
+      "nozzle_celsius": 220.0,
+      "initial_nozzle_celsius": 220.0,
+      "bed_celsius": 60.0,
+      "initial_bed_celsius": 55.0,
+      "enabled_for_preparation": true,
+      "source": "https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/resources/profiles/Flashforge/filament/Generic%20BVOH%20%40FF%20C5P.json",
+      "physical_qualification": "not_claimed",
+      "exact_grade_confirmation_required": true
+    },
+    "ff-petg-pro": {
+      "id": "ff-petg-pro",
+      "name": "Flashforge PETG Pro @FF C5P",
+      "family": "PETG",
+      "vendor": "Flashforge",
+      "nozzle_celsius": 255.0,
+      "initial_nozzle_celsius": 255.0,
+      "bed_celsius": 85.0,
+      "initial_bed_celsius": 85.0,
+      "enabled_for_preparation": true,
+      "source": "https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/resources/profiles/Flashforge/filament/Flashforge%20PETG%20Pro%20%40FF%20C5P.json",
+      "physical_qualification": "not_claimed",
+      "exact_grade_confirmation_required": true
+    },
+    "ff-petg-transparent": {
+      "id": "ff-petg-transparent",
+      "name": "Flashforge PETG Transparent @FF C5P",
+      "family": "PETG",
+      "vendor": "Flashforge",
+      "nozzle_celsius": 255.0,
+      "initial_nozzle_celsius": 255.0,
+      "bed_celsius": 85.0,
+      "initial_bed_celsius": 85.0,
+      "enabled_for_preparation": true,
+      "source": "https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/resources/profiles/Flashforge/filament/Flashforge%20PETG%20Transparent%20%40FF%20C5P.json",
+      "physical_qualification": "not_claimed",
+      "exact_grade_confirmation_required": true
+    },
+    "ff-abs-basic": {
+      "id": "ff-abs-basic",
+      "name": "Flashforge ABS Basic @FF C5P",
+      "family": "ABS",
+      "vendor": "Flashforge",
+      "nozzle_celsius": 270.0,
+      "initial_nozzle_celsius": 265.0,
+      "bed_celsius": 110.0,
+      "initial_bed_celsius": 110.0,
+      "enabled_for_preparation": true,
+      "source": "https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/resources/profiles/Flashforge/filament/Flashforge%20ABS%20Basic%20%40FF%20C5P.json",
+      "physical_qualification": "not_claimed",
+      "exact_grade_confirmation_required": true
+    },
+    "ff-asa-basic": {
+      "id": "ff-asa-basic",
+      "name": "Flashforge ASA Basic @FF C5P",
+      "family": "ASA",
+      "vendor": "Flashforge",
+      "nozzle_celsius": 270.0,
+      "initial_nozzle_celsius": 265.0,
+      "bed_celsius": 110.0,
+      "initial_bed_celsius": 110.0,
+      "enabled_for_preparation": true,
+      "source": "https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/resources/profiles/Flashforge/filament/Flashforge%20ASA%20Basic%20%40FF%20C5P.json",
+      "physical_qualification": "not_claimed",
+      "exact_grade_confirmation_required": true
+    }
+  },
+  "configured": false
+}

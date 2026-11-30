@@ -1,0 +1,1 @@
+Read [GUIDE_AGENTS.md](GUIDE_AGENTS.md). Start with `atelier_help`, then `atelier_context` and `atelier_files`. This documentation allows no print. No free shell, no secrets, and no way around a refused tool.

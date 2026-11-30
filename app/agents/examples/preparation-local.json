@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "vitrous-preparation": {
+      "command": "py",
+      "args": [
+        "-3",
+        "-B",
+        "C:/Applications/vitrous/app/agents/server.py",
+        "--stdio",
+        "--preparation-only",
+        "--read-only",
+        "--tool-prefix",
+        "prep_"
+      ],
+      "env": {
+        "VITROUS_PREPARATION_DATA": "C:/configuration/vitrous-preparation"
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vitrous": {
+      "command": "docker",
+      "args": ["compose", "-f", "/ABSOLUTE/PATH/vitrous/compose.yaml", "exec", "-T", "app", "python3", "-B", "agents/server.py", "--stdio", "--read-only"]
+    }
+  }
+}

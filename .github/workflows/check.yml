@@ -1,0 +1,74 @@
+name: check
+
+# Manual only: Actions tab > check > Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -B tools/check.py --release
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build
+      - name: Start on empty data
+        run: docker compose up -d
+      - name: Wait for health
+        run: |
+          for i in $(seq 1 30); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q app)")
+            echo "health: $state"
+            [ "$state" = healthy ] && exit 0
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Interface and API answer on loopback
+        run: |
+          curl -fsS http://127.0.0.1:8771/api/health
+          curl -fsS http://127.0.0.1:8771/ | grep -q '<title>Vitrous</title>'
+          curl -fsS -H 'Host: localhost:8771' http://127.0.0.1:8771/api/status | grep -q '"configured": false'
+      - name: MCP bridge inside the container
+        run: |
+          docker compose exec -T app python3 -B agents/server.py --describe --read-only | grep -q '"read_only": true'
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"atelier_status","arguments":{}}}' \
+            | docker compose exec -T app python3 -B agents/server.py --stdio --read-only | tee mcp.jsonl
+          grep -q '"isError": false' mcp.jsonl
+      - name: Data survives a restart
+        run: |
+          csrf=$(curl -fsS http://127.0.0.1:8771/api/bootstrap | python3 -c 'import json,sys; print(json.load(sys.stdin)["csrf"])')
+          curl -fsS -X POST -H 'Content-Type: application/json' -H "X-Atelier-CSRF: $csrf" -d '{"theme":"dark"}' http://127.0.0.1:8771/api/settings
+          docker compose restart
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8771/api/health >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8771/api/settings | grep -q '"theme": "dark"'
+      - name: Remote access creates a token and closes the API
+        run: |
+          docker compose down
+          ATELIER_PUBLIC_URL=https://printer.example.test docker compose up -d
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8771/api/health >/dev/null 2>&1 && break; sleep 2; done
+          docker compose logs app | grep -q 'access token was created'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8771/api/status)" = 401
+          token=$(docker compose exec -T app python3 -B access.py --show)
+          curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:8771/api/status >/dev/null
+      - if: always()
+        run: docker compose down -v

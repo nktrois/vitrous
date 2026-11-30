@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#59636e"/></marker></defs>
+<rect x="30" y="150" width="360" height="240" rx="14" fill="none" stroke="#8c959f" stroke-dasharray="6 5" stroke-width="1.2"/><text x="44" y="378" font-size="12.5" font-weight="600" fill="#59636e">Slicing and vision · PC, NAS or server</text>
+<rect x="450" y="150" width="480" height="240" rx="14" fill="none" stroke="#8c959f" stroke-dasharray="6 5" stroke-width="1.2"/><text x="916" y="172" text-anchor="end" font-size="12.5" font-weight="600" fill="#59636e">Vitrous · PC, NAS or server, native or Docker</text>
+<rect x="300" y="18" width="360" height="82" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+<text x="480.0" y="44.0" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">AI client</text>
+<text x="480.0" y="64.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#59636e">Claude · GPT · Gemini</text>
+<text x="480.0" y="84.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#59636e">or a local model (LM Studio, Ollama)</text>
+<rect x="55" y="190" width="310" height="72" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+<text x="210.0" y="221.0" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Slicing companion</text>
+<text x="210.0" y="241.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#59636e">OrcaSlicer 2.5.2 · pinned profiles</text>
+<rect x="55" y="290" width="310" height="72" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+<text x="210.0" y="321.0" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Vision review</text>
+<text x="210.0" y="341.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#59636e">LM Studio or Ollama</text>
+<rect x="475" y="190" width="210" height="64" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+<text x="580.0" y="217.0" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">MCP bridge</text>
+<text x="580.0" y="237.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#59636e">stdio, SSH if remote</text>
+<rect x="475" y="290" width="250" height="76" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2.5"/>
+<text x="600.0" y="323.0" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Vitrous</text>
+<text x="600.0" y="343.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#59636e">checks · owner confirmation</text>
+<rect x="745" y="290" width="165" height="76" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+<text x="827.5" y="323.0" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Library</text>
+<text x="827.5" y="343.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#59636e">history · timelapses</text>
+<rect x="30" y="480" width="260" height="80" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+<text x="160.0" y="515.0" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Browser</text>
+<text x="160.0" y="535.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#59636e">you confirm every start</text>
+<rect x="350" y="480" width="260" height="80" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+<text x="480.0" y="515.0" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Flashforge printer</text>
+<text x="480.0" y="535.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#59636e">LAN API · camera</text>
+<rect x="670" y="480" width="260" height="80" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+<text x="800.0" y="515.0" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Phone</text>
+<text x="800.0" y="535.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#59636e">ntfy alerts</text>
+<path d="M560,100 L580,188" fill="none" stroke="#59636e" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="557.2" y="129" width="35.6" height="20" rx="5" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="575" y="144" text-anchor="middle" font-size="12" fill="#1f2328">MCP</text>
+<path d="M400,100 L230,188" fill="none" stroke="#59636e" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="262.0" y="129" width="86.0" height="20" rx="5" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="305" y="144" text-anchor="middle" font-size="12" fill="#1f2328">MCP: slice</text>
+<path d="M365,226 L420,226 L420,316 L473,316" fill="none" stroke="#59636e" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="373.4" y="257" width="93.2" height="20" rx="5" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="420" y="272" text-anchor="middle" font-size="12" fill="#1f2328">checked 3MF</text>
+<path d="M580,254 L580,288" fill="none" stroke="#59636e" stroke-width="1.6" marker-end="url(#head)"/>
+<path d="M473,345 L367,330" fill="none" stroke="#59636e" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="391.4" y="329" width="57.2" height="20" rx="5" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="420" y="344" text-anchor="middle" font-size="12" fill="#1f2328">frames</text>
+<path d="M160,478 L160,430 L520,430 L520,368" fill="none" stroke="#59636e" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="267.8" y="419" width="64.4" height="20" rx="5" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="300" y="434" text-anchor="middle" font-size="12" fill="#1f2328">confirm</text>
+<path d="M600,368 L530,478" fill="none" stroke="#59636e" stroke-width="1.6" marker-end="url(#head)" marker-start="url(#head)"/>
+<rect x="524.8" y="429" width="100.4" height="20" rx="5" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="575" y="444" text-anchor="middle" font-size="12" fill="#1f2328">LAN · camera</text>
+<path d="M700,368 L790,478" fill="none" stroke="#59636e" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#head)"/>
+<rect x="736.4" y="429" width="57.2" height="20" rx="5" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="765" y="444" text-anchor="middle" font-size="12" fill="#1f2328">alerts</text>
+<path d="M725,328 L743,328" stroke="#59636e" stroke-width="1.6"/>
+</svg>

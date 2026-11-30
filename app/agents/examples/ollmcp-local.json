@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vitrous": {
+      "command": "python3",
+      "args": ["-B", "/ABSOLUTE/PATH/vitrous/app/agents/server.py", "--stdio", "--read-only"]
+    }
+  }
+}

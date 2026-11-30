@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+data/
+config/
+*.sqlite*
+*.db
+*.log
+*.part
+*.avi
+*.mp4
+*.jpg
+*.jpeg
+incoming/
+runs/
+build/
+dist/
+test-results/
+.DS_Store
+Thumbs.db
+config.local
+
+# Owner-authorised documentation photograph; other private frames stay ignored.
+!docs/images/creator-5-pro-saturn-pla.jpg

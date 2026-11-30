@@ -1,0 +1,11 @@
+# Non-secret settings, loaded by Docker Compose with --env-file config.local.
+# Keep config.local outside version control when using real installation values.
+ATELIER_PORT=8771
+ATELIER_PUBLIC_URL=http://localhost:8771
+ATELIER_ALLOWED_HOSTS=
+ATELIER_EMBED_ORIGIN=
+ATELIER_NTFY_URL=http://127.0.0.1:2586
+ATELIER_OLLAMA_URL=http://127.0.0.1:11434
+ATELIER_OLLAMA_EXCLUDE=
+ATELIER_UNVERIFIED_CONTROL=
+ATELIER_LANGUAGE=

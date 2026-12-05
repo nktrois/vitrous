@@ -22,6 +22,7 @@ TOOLS=[
    'calibration_references':{'type':'array','minItems':1,'maxItems':5,'items':{'type':'string','pattern':'^[a-f0-9]{32}$'}},
    'mappings':{'type':'array','minItems':0,'maxItems':4,'items':{'type':'object','properties':{'tool':{'type':'integer','minimum':0,'maximum':3},'slot':{'type':'integer','minimum':1,'maximum':4},'color':{'type':'string','pattern':'^#[a-fA-F0-9]{6}$'}},'required':['tool','slot'],'additionalProperties':False}}},
    'required':['file_id','requested_by_user'],'additionalProperties':False},'annotations':{'readOnlyHint':False,'destructiveHint':False,'idempotentHint':False}},
+ {'name': 'atelier_estimate', 'description': 'Estimate preparation separately from slicer printing time, using observed owned starts when comparable. Returns uncertainty and a planning allowance, never a guaranteed deadline. Read-only; no printer command. The owner still confirms any launch in Vitrous.', 'inputSchema': {'type': 'object', 'properties': {'file_id': {'type': 'string', 'pattern': '^[a-f0-9]{32}$'}, 'leveling': {'type': 'boolean', 'default': True}, 'flow_calibration': {'type': 'boolean', 'default': False}, 'preparation_minutes': {'type': 'number', 'minimum': 0, 'maximum': 120}, 'mappings': {'type': 'array', 'maxItems': 4, 'items': {'type': 'object', 'properties': {'tool': {'type': 'integer', 'minimum': 0, 'maximum': 3}, 'slot': {'type': 'integer', 'minimum': 1, 'maximum': 4}, 'color': {'type': 'string', 'pattern': '^#[a-fA-F0-9]{6}$'}}, 'required': ['tool', 'slot'], 'additionalProperties': False}}}, 'required': ['file_id'], 'additionalProperties': False}, 'annotations': {'readOnlyHint': True, 'destructiveHint': False, 'idempotentHint': True}},
  {'name':'atelier_control','description':'Pause, resume, cancel or light, only when the user explicitly asks. No free movement and no G-code.','inputSchema':{'type':'object','properties':{'action':{'type':'string','enum':['pause','resume','cancel','light-on','light-off']},'requested_by_user':{'type':'boolean','const':True}},'required':['action','requested_by_user'],'additionalProperties':False},'annotations':{'readOnlyHint':False,'destructiveHint':True,'idempotentHint':False}},
  {'name':'atelier_history','description':'Read the observed prints, their results and the commands, confirmed or not.','inputSchema':{'type':'object','properties':{},'additionalProperties':False},'annotations':{'readOnlyHint':True}}
 ]
@@ -58,7 +59,7 @@ class Bridge:
         return {}
     def request(self,path,body=None):
         if path=='/api/challenge' and isinstance(body,dict) and body.get('action')=='start':raise ValueError('Starts require the owner to confirm in Vitrous.')
-        if not (path in ('/api/bootstrap','/api/status','/api/refresh','/api/files','/api/queue','/api/queue/add','/api/print-requests','/api/history','/api/challenge','/api/action','/api/calibrations','/api/diagnostics','/api/vision/worker','/api/launch-resolution') or re.fullmatch(r'/api/dossiers/job/[a-f0-9]{32}(?:\?source_id=[a-f0-9]{32})?',path)):
+        if not (path in ('/api/bootstrap','/api/plan','/api/status','/api/refresh','/api/files','/api/queue','/api/queue/add','/api/print-requests','/api/history','/api/challenge','/api/action','/api/calibrations','/api/diagnostics','/api/vision/worker','/api/launch-resolution') or re.fullmatch(r'/api/dossiers/job/[a-f0-9]{32}(?:\?source_id=[a-f0-9]{32})?',path)):
             raise ValueError('Local resource refused.')
         headers={'Content-Type':'application/json',**self.auth()}
         if body is not None:headers['X-Atelier-CSRF']=self.request('/api/bootstrap')['csrf']
@@ -96,6 +97,7 @@ class Bridge:
             return current
         if name in ('atelier_files','atelier_queue','atelier_history'):
             return self.request({'atelier_files':'/api/files','atelier_queue':'/api/queue','atelier_history':'/api/history'}[name])
+        if name=='atelier_estimate':return self.request('/api/plan',args)
         if name=='atelier_add_queue':return self.request('/api/queue/add',args)
         if name=='atelier_control':
             if args.get('action') not in ('pause','resume','cancel','light-on','light-off'):raise ValueError('Command not allowed.')

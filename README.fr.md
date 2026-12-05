@@ -6,6 +6,8 @@
 
 <p align="center"><a href="README.md">English</a> · Français</p>
 
+<p align="center"><b>v0.2.0</b> · Conçu et développé par <a href="https://github.com/nktrois">nktrois</a> (Hugo Lefer), toujours en développement.</p>
+
 <p align="center"><img src="docs/images/ghost-timelapse.webp" alt="Timelapse de la figurine fantôme en quatre matières sur la Creator 5 Pro, zoomé sur la pièce" width="440"> <img src="docs/images/ghost-cad.webp" alt="Le modèle CAO de la figurine fantôme qui tourne : corps blanc, yeux et bouche noirs, langue rouge, socle gris" width="440"></p>
 <p align="center"><sub><b>Quatre matières, quatre têtes, pilotées par un modèle local.</b> Corps en PLA, yeux et bouche en ASA, langue en PETG, socle en TPU. Qwen3 Coder, dans LM Studio sur un PC, a lu les bobines chargées, associé chaque partie à sa matière, fait trancher Vitrous et demandé l’impression. Ce premier essai a échoué quand la tour de purge s’est couchée ; la même pièce, avec les mêmes associations, a été retranchée par les mêmes outils MCP avec une tour renforcée, et le propriétaire a confirmé le lancement dans Vitrous. À gauche, le vrai timelapse de cette impression, zoomé sur la pièce ; à droite, le modèle CAO.</sub></p>
 
@@ -55,7 +57,7 @@ Le deuxième essai a été retranché par les mêmes outils MCP avec la tour ren
 <td><b>À la sortie du plateau</b>, avec les supports arborescents encore sous les bras.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/images/proof-token.webp" alt="Jeton imprimé : disque en PLA avec un V en PETG tenu en queue d’aronde"></td>
+<td width="50%"><img src="docs/images/proof-two-colour.webp" alt="Jeton imprimé : disque en PLA avec un V en PETG tenu en queue d’aronde"></td>
 <td width="50%"><img src="docs/images/proof-tower.webp" alt="Image de la caméra pendant le premier essai du fantôme : la tour de purge couchée et des fils rouges sur le plateau"></td>
 </tr>
 <tr>
@@ -105,8 +107,11 @@ Cet essai a aussi montré une faiblesse : le modèle a déclaré le plateau libr
 ## Ce qu’elle fait
 
 - **Suivi en direct.** Caméra, avancement, temps restant, couches, températures par tête, plateau et chambre, porte, éclairage, matières chargées avec leurs couleurs.
-- **Bibliothèque et file.** Fichiers STL, STEP, 3MF et G-code avec les estimations du trancheur, pièces et versions, favoris, corbeille, et une file qui ne démarre jamais seule. La bibliothèque affichée s’actualise automatiquement après les imports MCP.
+- **Bibliothèque et file.** Fichiers STL, STEP, 3MF et G-code avec les estimations du trancheur, pièces et versions, favoris, corbeille, et une file qui ne démarre jamais seule : une impression ne part plus tard que si tu la programmes toi-même. La bibliothèque affichée s’actualise automatiquement après les imports MCP.
 - **Impression contrôlée.** Un 3MF tranché n’est envoyé qu’après confirmation du plateau libre, du profil de tranchage et de l’association de chaque filament à un emplacement chargé de la même matière.
+- **Impressions programmées.** Choisir une heure de départ ou une fin souhaitée lors de la confirmation. La fin souhaitée tient compte d’une marge de préparation en plus de l’estimation du trancheur. L’imprimante, la file et les matières sont revérifiées avant l’envoi. Une seule programmation, conservée après redémarrage et annulable depuis l’accueil ; un départ dépassé de plus de quinze minutes est abandonné.
+- **Éclairage automatique.** La lumière s’allume au début de chaque nouvelle impression vue par Vitrous (activé par défaut, réglable dans Automatisations). Pour un départ confirmé dans Vitrous, elle est allumée et relue avant l’envoi du fichier. Une commande d’éclairage non confirmée est signalée, sans répétition automatique. L’extinction après la fin, l’arrêt ou une erreur est indépendante ; son délai par défaut est d’une minute.
+- **Durée de préparation.** Chauffage et calibrations sont séparés du temps du trancheur. Des départs comparables observés donnent une fourchette indicative ; à défaut, tu choisis une marge pour viser une heure de fin. `atelier_estimate` fournit les mêmes estimations aux clients MCP sans commander l’imprimante. [Fonctionnement des estimations](docs/PREPARATION_TIMING.md).
 - **Historique et traces.** Travaux observés, consommation par bobine, carnet de calibrations, timelapses, relecture qui met en regard trajets et températures enregistrées, export ZIP d’une impression terminée.
 - **IA par MCP.** Un seul serveur stdio pour tous les clients MCP, avec des profils lecture seule et préparation seule, des outils vérifiés par schéma, sans shell ni G-code libre.
 - **En option.** Notifications sur ton propre serveur ntfy, examen d’image par un modèle de vision local (Ollama sur le serveur, ou LM Studio sur un PC grâce à un worker ; simple avis, jamais d’arrêt d’impression), et un petit widget à intégrer.
@@ -213,6 +218,7 @@ Une imprimante chauffe à 300 °C et bouge toute seule : Vitrous préfère s’a
 
 - Les commandes exigent des champs de confirmation et un relevé frais. Le client IA doit faire respecter l’accord réel du propriétaire ; un booléen seul ne le prouve pas.
 - Un lancement sans réponse claire bloque les suivants jusqu’à ce que le travail soit observé ou que tu aies vérifié le plateau toi-même. Rien n’est relancé automatiquement.
+- Une impression programmée est confirmée par toi au moment de la programmer, puis revérifiée sur l’imprimante à l’heure choisie. Si quelque chose a changé, ou si l’heure est dépassée de plus de 15 minutes (serveur arrêté), rien n’est envoyé et une alerte dit pourquoi. Le plateau doit rester libre jusque-là : Vitrous ne voit pas ce qu’on y a posé.
 - Le code de l’imprimante reste sur le serveur. L’API n’écoute qu’en local, contrôle `Host`, CSRF et `Origin`, et peut être fermée par un jeton d’accès.
 - Les outils IA n’ont ni shell, ni chemin de fichier, ni G-code libre, ni accès au firmware, et le profil lecture seule n’a aucun outil de commande.
 - Les modèles pas encore vérifiés sur une vraie machine restent en surveillance.
@@ -256,11 +262,11 @@ Lance toute la suite de tests sur données synthétiques (aucun réseau hors bou
 
 ## État
 
-Version 0.1.0. Ce dépôt public part d’un export propre : son unique commit résume **86 commits** de développement privé faits en novembre 2026.
+**v0.2.0, 5 décembre 2026.** Deuxième version publique, développée par nktrois après la v0.1.0 du 1er décembre. Départs programmés, estimations de préparation et éclairage automatique. Une impression programmée et confirmée par le propriétaire est allée à son terme sur une vraie Creator 5 Pro : lumière avant le transfert, départ unique, puis extinction automatique 61 secondes après la fin. Les [notes de version](docs/releases/v0.2.0.fr.md) détaillent les vérifications et les essais matériels restants.
 
 - **De bout en bout avec un modèle local :** LM Studio et `qwen/qwen3-coder-30b` ont tranché une pièce sur un PC, l’ont publiée dans Vitrous sous Docker sur un serveur domestique, l’ont lancée et suivie jusqu’à une impression terminée sur une vraie Creator 5 Pro (voir plus haut).
 - **En service sous Docker sur un serveur domestique**, à la place d’un ancien outil privé, sans perte de fichiers, timelapses, historique ni widget de tableau de bord.
-- **229 scénarios Python passent**, avec les contrôles JavaScript, traductions (1 032 chaînes), bibliothèque, widget et découverte MCP, sur données synthétiques sans réseau hors loopback.
+- **318 scénarios Python passent sur Windows et Linux**, avec les contrôles JavaScript, traductions (1 100 chaînes), bibliothèque, widget et découverte MCP. Les tests automatiques utilisent des données synthétiques et refusent les connexions hors boucle locale.
 - **Impression en quatre couleurs pilotée par un modèle hébergé :** GPT a tranché un modèle en quatre couleurs et l’a lancé sur les quatre têtes par MCP ; le travail s’est terminé sur la vraie machine (le vide-poche Saturne en haut de page).
 - Outils MCP utilisés aussi avec Claude et Gemini.
 - **Multimatériaux et confirmation du propriétaire sur de vraies impressions :** un jeton PLA + PETG et une figurine en quatre matières, tranchés et demandés par un modèle local, lancés seulement après confirmation dans Vitrous ; le worker de vision du PC tournait contre le NAS pendant les deux (voir le [compte rendu](docs/essais/multimateriaux-et-vigie-2026-11-30.md)).

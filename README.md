@@ -6,6 +6,8 @@
 
 <p align="center">English · <a href="README.fr.md">Français</a></p>
 
+<p align="center"><b>v0.2.0</b> · Designed and developed by <a href="https://github.com/nktrois">nktrois</a> (Hugo Lefer), still under active development.</p>
+
 <p align="center"><img src="docs/images/ghost-timelapse.webp" alt="Timelapse of the four-material ghost figurine printing on the Creator 5 Pro, zoomed on the part" width="440"> <img src="docs/images/ghost-cad.webp" alt="The ghost figurine CAD model turning: white body, black eyes and mouth, red tongue, grey base" width="440"></p>
 <p align="center"><sub><b>Four materials, four toolheads, driven by a local model.</b> PLA body, ASA eyes and mouth, PETG tongue, TPU base. Qwen3 Coder, running in LM Studio on a PC, read the loaded spools, matched every part to its material, had Vitrous slice it and requested the print. That first attempt failed when the purge tower toppled; the same part and mapping were re-sliced through the same MCP tools with a stronger tower, and the owner confirmed the start in Vitrous. Left, the real timelapse of that print, zoomed on the part; right, the CAD model.</sub></p>
 
@@ -55,7 +57,7 @@ The second attempt was re-sliced through the same MCP tools with the stronger to
 <td><b>Straight off the plate</b>, with the tree supports still attached under the arms.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/images/proof-token.webp" alt="Printed token: PLA disc with a PETG V inlay held by a dovetail"></td>
+<td width="50%"><img src="docs/images/proof-two-colour.webp" alt="Printed token: PLA disc with a PETG V inlay held by a dovetail"></td>
 <td width="50%"><img src="docs/images/proof-tower.webp" alt="Camera frame of the first ghost attempt: the purge tower lies on its side with red strings on the plate"></td>
 </tr>
 <tr>
@@ -105,8 +107,11 @@ That run also exposed a weakness: the model declared the plate clear without ask
 ## What you get
 
 - **Live view.** Camera, progress, remaining time, layers, temperatures per head, bed and chamber, door, light, loaded materials with their colours.
-- **Library and queue.** STL, STEP, 3MF and G-code files with slicer estimates, parts and versions, favourites, a trash bin, and a queue that never starts on its own. The visible library refreshes automatically when files are imported through MCP.
+- **Library and queue.** STL, STEP, 3MF and G-code files with slicer estimates, parts and versions, favourites, a trash bin, and a queue that never starts on its own: a print starts later only if you schedule it yourself. The visible library refreshes automatically when files are imported through MCP.
 - **Printing with checks.** A sliced 3MF is sent only after you confirm the plate is clear, the slicer profile matches and each filament is mapped to a loaded slot of the same material.
+- **Scheduled prints.** Choose a start time or a target finish when confirming a print. A finish target includes a preparation allowance as well as the slicer estimate. The printer, queue and loaded materials are checked again before sending. One schedule at a time, kept across restarts and cancellable from the overview; starts more than 15 minutes late are abandoned.
+- **Automatic lighting.** The light turns on when Vitrous sees a new print begin (on by default, adjustable in Automations). For a print confirmed in Vitrous, the light is turned on and checked before the file is sent. An unconfirmed light command is reported and never retried automatically. Light-off after completion, cancellation or an error is independent; its default delay is 1 minute.
+- **Preparation estimates.** Heating and calibration are separate from the slicer time. Comparable observed starts provide an indicative range; when they are missing, you choose an allowance for a target finish. `atelier_estimate` exposes the same estimates to MCP clients without commanding the printer. [How estimates work](docs/PREPARATION_TIMING.md).
 - **History and records.** Observed jobs, filament use per spool, calibration log, timelapses, a replay that lines up toolpaths with recorded temperatures, and a ZIP export of a finished print.
 - **AI through MCP.** One stdio server for every MCP client, with read-only and preparation-only profiles, schema-checked tools, no shell and no raw G-code.
 - **Optional extras.** Push notifications through your own ntfy server, image review by a local vision model (Ollama on the server, or LM Studio on a PC through a worker; advisory only, never stops a print), and a small embeddable widget.
@@ -213,6 +218,7 @@ A printer heats to 300 °C and moves on its own, so Vitrous is built to stop rat
 
 - Commands require confirmation fields and are checked against a fresh printer reading. The AI client must enforce the owner’s actual permission; a boolean alone does not prove it.
 - A start that gets no clear answer locks further starts until the job is seen or you check the plate yourself. Nothing is retried automatically.
+- A scheduled print is confirmed by you when you schedule it, then checked again against the printer at the chosen time. If anything changed, or the time passed more than 15 minutes ago (server stopped), nothing is sent and an alert says why. The plate must stay clear until then: Vitrous cannot see what was put on it.
 - The printer's code stays on the server. The API listens on loopback, checks `Host`, CSRF and `Origin`, and can be closed with an access token.
 - AI tools have no shell, no file paths, no raw G-code, no firmware access, and a read-only profile with no command tool at all.
 - Models not yet checked on real hardware stay in monitoring mode.
@@ -256,11 +262,11 @@ Runs the full test suite on synthetic data (no network beyond loopback), checks 
 
 ## Status
 
-Version 0.1.0. This public repository starts from a clean export: its single commit sums up **86 commits** of private development made in November 2026.
+**v0.2.0, 5 December 2026.** Second public release, developed by nktrois after v0.1.0 on 1 December. Scheduled starts, preparation estimates and automatic lighting. An owner-confirmed scheduled print completed on a real Creator 5 Pro: light on before transfer, one start, then automatic light-off 61 seconds after completion. See the [release notes](docs/releases/v0.2.0.md) for verification and remaining real-machine checks.
 
 - **End to end with a local model:** LM Studio and `qwen/qwen3-coder-30b` sliced a part on a PC, published it to Vitrous in Docker on a home server, started it and followed it to a finished print on a real Creator 5 Pro (see above).
 - **Running in Docker on a home server**, replacing an earlier private tool without losing its files, timelapses, history or dashboard widget.
-- **229 Python scenarios pass**, with JavaScript, translation (1,032 strings), library, widget and MCP discovery checks, on synthetic data with no network beyond loopback.
+- **318 Python scenarios pass on Windows and Linux**, with JavaScript, translation (1,100 strings), library, widget and MCP discovery checks. Automated tests use synthetic data and refuse non-loopback connections.
 - **Four-colour print driven by a hosted model:** GPT sliced a four-colour model and started it on the four toolheads through MCP; the job finished on the real machine (the Saturn tray at the top).
 - MCP tools also used with Claude and Gemini.
 - **Multi-material and owner confirmation on real prints:** a PLA + PETG token and a four-material figurine, sliced and requested by a local model and started only after confirmation in Vitrous; the PC vision worker ran against the NAS during both (see the [report](docs/essais/multimateriaux-et-vigie-2026-11-30.md)).

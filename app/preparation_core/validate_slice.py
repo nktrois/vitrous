@@ -108,7 +108,12 @@ def validate(path, recipe):
     max_z = 0.0
     first_layer_z = None
     first_layer_tools = set()
+    support_segments = 0
+    feature = ''
     for line in gcode.splitlines():
+        marker = re.match(r'^\s*;\s*(?:TYPE|FEATURE):\s*(.*)', line)
+        if marker:
+            feature = marker[1].strip().casefold()
         command = line.split(';', 1)[0].strip()
         if not command:
             continue
@@ -162,11 +167,15 @@ def validate(path, recipe):
                     if not 0 <= position['Z'] <= recipe['model_dimensions_mm'][2] + 0.3:
                         raise ValueError('Slice check failed: an extrusion move goes above the model height.')
                     segments[tool] += 1
+                    if feature.startswith(('support', 'tree support')):
+                        support_segments += 1
                     max_z = max(max_z, position['Z'])
                     if first_layer_z is None or position['Z'] < first_layer_z - 1e-06:
                         first_layer_z, first_layer_tools = position['Z'], set()
                     if abs(position['Z'] - first_layer_z) <= 1e-06:
                         first_layer_tools.add(tool)
+    if support_segments and not recipe.get('supports_enabled'):
+        raise ValueError('Slice check failed: support extrusion exists although none were requested.')
     if not all((count > 0 for count in segments.values())):
         raise ValueError('Slice check failed: an assigned filament never extrudes.')
     for index, row in expected.items():
@@ -183,7 +192,8 @@ def validate(path, recipe):
     if recipe.get('chamber_celsius', 0)>0 and recipe['chamber_celsius'] not in chamber_targets:
         raise ValueError('Requested chamber heating is missing from the sliced file.')
     return {'slice_checks_passed': True, 'quality': recipe.get('quality'), 'supports': recipe.get('supports'),
-            'process_settings_verified': bool(effective), 'supports_generated': plate_info.get('support_used') == 'true',
+            'process_settings_verified': bool(effective), 'supports_generated': support_segments > 0,
+            'support_extrusion_segments': support_segments, 'slicer_support_flag': plate_info.get('support_used') == 'true',
             'printer_profile': recipe['printer'], 'single_sliced_plate': True, 'filaments': [expected[index] for index in sorted(expected)], 'part_assignments_verified': True, 'extruding_xy_moves_checked': sum(segments.values()), 'per_tool_extrusion_segments': segments, 'all_extrusion_targets_inside_plate': True, 'max_extrusion_z_mm': max_z, 'bed_celsius': recipe['bed_celsius'], 'max_nozzle_celsius': max(nozzle_targets), 'initial_bed_celsius': recipe['initial_bed_celsius'], 'nozzle_targets_by_tool': {str(index): sorted(values) for index, values in nozzle_targets_by_tool.items()}, 'chamber_heating_disabled': recipe.get('chamber_celsius', 0) == 0, 'chamber_celsius': recipe.get('chamber_celsius', 0), 'chamber_command_targets': sorted(set(chamber_targets)), 'prediction_seconds': int(plate_info['prediction']), 'filament_mass_g': float(plate_info['weight']), 'file': path.name, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'physical_print_tested': False, 'printer_commands': 0}
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()

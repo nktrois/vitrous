@@ -45,7 +45,11 @@ def fixture(folder, quality='fine', supports='tree'):
         package.writestr('Metadata/slice_info.config', plate)
         package.writestr('Metadata/model_settings.config', '<root><part><metadata key="source_file" value="part-001.stl"/><metadata key="extruder" value="1"/></part></root>')
         package.writestr('Metadata/plate_1.json', '{"bbox_objects":[{"bbox":[127,127,129,129]}]}')
-        package.writestr('Metadata/plate_1.gcode', 'T0\nM104 S220 T0\nM104 S210 T0\nM140 S55\nG90\nM83\nG1 X128 Y128 Z2 E1\n')
+        code = 'T0\nM104 S220 T0\nM104 S210 T0\nM140 S55\nG90\nM83\n'
+        if supports != 'none':
+            code += ';TYPE:Support\nG1 X128 Y127 Z0.2 E0.5\n'
+        code += ';TYPE:Outer wall\nG1 X128 Y128 Z2 E1\n'
+        package.writestr('Metadata/plate_1.gcode', code)
     (folder / 'recipe.json').write_text(json.dumps(recipe), encoding='utf-8')
     return recipe
 

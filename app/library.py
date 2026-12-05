@@ -6,6 +6,7 @@ import re
 import struct
 import time
 import uuid
+import xml.etree.ElementTree as ET
 import zipfile
 
 from storage import Store as OriginalStore
@@ -14,7 +15,9 @@ ACTIVE = ('printing','paused','pausing','heating','resuming','calibrating','busy
 DEFAULTS = {'theme':'system','timelapse':False,'capture_interval':15,'capture_limit_mb':256,
             'media_limit_mb':1024,'notify_finished':True,'notify_error':True,'notify_offline':True,
             'notify_filament':True,'electricity_price':None,'average_watts':None,
-            'vision_model':'','vision_auto':False,'vision_interval':300,'vision_timeout':300,'vision_provider':'ollama'}
+            'vision_model':'','vision_auto':False,'vision_interval':300,'vision_timeout':300,'vision_provider':'ollama',
+            'light_on_print_start':True,'light_off_after_print':True,'light_off_delay':1}
+ESTIMATE_VERSION = 2
 
 
 def text(value, length=500, required=False):
@@ -68,6 +71,38 @@ def estimates(path):
                             grams=numeric(row.get('used_g'),0,100000)
                             if tool in range(4):result['filaments'].append({'tool':tool,'grams':grams})
                         except (ValueError,TypeError):pass
+            metadata=next((e for e in entries if e.filename.lower()=='metadata/slice_info.config' and e.file_size<2*1024*1024),None)
+            if metadata:
+                raw=archive.read(metadata)
+                if b'<!DOCTYPE' not in raw.upper() and b'<!ENTITY' not in raw.upper():
+                    xml=ET.fromstring(raw)
+                    plates=list(xml.iter('plate'))
+                    selected=next((p for p in plates if any(m.get('key')=='index' and m.get('value')=='1' for m in p.findall('metadata'))),plates[0] if len(plates)==1 else None)
+                    if selected is not None:
+                        values={m.get('key'):m.get('value') for m in selected.findall('metadata')}
+                        for key,source,maximum in (('estimated_seconds','prediction',365*86400),('filament_g','weight',100000)):
+                            if result[key] is None and source in values:
+                                try:result[key]=numeric(values[source],0,maximum)
+                                except ValueError:pass
+                        if not result['filaments']:
+                            rows=list(selected.iter('filament')) or (list(xml.iter('filament')) if len(plates)==1 else [])
+                            by_tool={}
+                            duplicates=False
+                            for row in rows[:4]:
+                                try:
+                                    tool=int(row.get('id'))-1
+                                    grams=numeric(row.get('used_g'),0,100000)
+                                    if tool in range(4):
+                                        if tool in by_tool:duplicates=True
+                                        by_tool[tool]=grams
+                                except (ValueError,TypeError):pass
+                            if not duplicates:result['filaments']=[{'tool':tool,'grams':grams} for tool,grams in sorted(by_tool.items())]
+            metadata=next((e for e in entries if e.filename.lower()=='metadata/project_settings.config' and e.file_size<2*1024*1024),None)
+            if metadata:
+                settings=json.loads(archive.read(metadata))
+                if isinstance(settings,dict) and isinstance(settings.get('printer_settings_id'),str):
+                    try:result['printer_profile']=text(settings['printer_settings_id'],180)
+                    except ValueError:pass
             code=next((e for e in entries if e.filename.lower().endswith('.gcode')),None)
             if code:
                 with archive.open(code) as stream:
@@ -83,10 +118,10 @@ def estimates(path):
                     if len(numbers)<=4 and all(0<=n<=100000 for n in numbers):
                         result['filament_g']=round(sum(numbers),3)
                 profile=re.search(r';\s*(?:printer_model|printer_settings_id)\s*=\s*([^\r\n]{1,180})',header)
-                if profile:result['printer_profile']=profile[1].strip()
+                if profile and not result['printer_profile']:result['printer_profile']=profile[1].strip()
             if result['filaments']:
                 result['filament_g']=round(sum(row['grams'] for row in result['filaments']),3)
-    except (OSError,ValueError,zipfile.BadZipFile,KeyError,RuntimeError):
+    except (OSError,ValueError,zipfile.BadZipFile,KeyError,RuntimeError,ET.ParseError):
         pass
     return result
 
@@ -126,8 +161,8 @@ class Store(OriginalStore):
                 c.execute("ALTER TABLE launches ADD COLUMN options TEXT NOT NULL DEFAULT '{}'")
         # Enrich only records not yet inspected by this version, outside the DB transaction.
         for row in super().list_files():
-            if 'estimated_seconds' not in row['info']:
-                info={**row['info'],**(estimates(self.files/row['id']) if row['name'].lower().endswith('.3mf') else {'estimated_seconds':None,'filament_g':None,'filaments':[],'printer_profile':None})}
+            if row['info'].get('estimate_version')!=ESTIMATE_VERSION:
+                info={**row['info'],'estimate_version':ESTIMATE_VERSION,**(estimates(self.files/row['id']) if row['name'].lower().endswith('.3mf') else {'estimated_seconds':None,'filament_g':None,'filaments':[],'printer_profile':None})}
                 with self.db() as c:c.execute('UPDATE files SET info=? WHERE id=?',(json.dumps(info),row['id']))
 
     def settings(self):
@@ -147,7 +182,7 @@ class Store(OriginalStore):
                 if value not in ('ollama','pc'):raise ValueError('Service de vision inconnu.')
             elif key=='vision_model':value=text(value,160)
             else:
-                bounds={'capture_interval':(5,120),'capture_limit_mb':(16,2048),'media_limit_mb':(64,102400),'electricity_price':(0,10),'average_watts':(0,1000),'vision_interval':(120,3600),'vision_timeout':(30,900)}
+                bounds={'capture_interval':(5,120),'capture_limit_mb':(16,2048),'media_limit_mb':(64,102400),'electricity_price':(0,10),'average_watts':(0,1000),'vision_interval':(120,3600),'vision_timeout':(30,900),'light_off_delay':(0,30)}
                 value=numeric(value,*bounds[key],optional=key in ('electricity_price','average_watts'))
             values[key]=value
         with self.db() as c:c.execute("INSERT OR REPLACE INTO settings VALUES('atelier-v2',?)",(json.dumps(values),))
@@ -155,6 +190,7 @@ class Store(OriginalStore):
 
     def register(self, temporary, name):
         extra=estimates(temporary) if name.lower().endswith('.3mf') else {'estimated_seconds':None,'filament_g':None,'filaments':[],'printer_profile':None}
+        extra['estimate_version']=ESTIMATE_VERSION
         fid=super().register(temporary,name)
         with self.db() as c:
             row=c.execute('SELECT info FROM files WHERE id=?',(fid,)).fetchone()

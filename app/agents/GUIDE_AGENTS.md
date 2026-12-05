@@ -62,6 +62,14 @@ Each start chooses independently: `leveling` defaults to `true`; `flow_calibrati
 
 `atelier_calibration_record` logs a setup, a completed calibration or an invalidation, without commanding the machine. `confirmed_by_user:true` must match a real confirmation; `expected_revision` is the value you read. Optional `calibration_references` are checked again at start.
 
+## Preparation time and scheduling
+
+Use the read-only `atelier_estimate` with the real file ID, mappings and proposed calibration options. It separates slicer time from heating and calibration. Comparable observed starts supply an indicative range; missing data stays unknown. `observed_starts` reports the sample count, and `guaranteed_deadline` is always false.
+
+The optional `preparation_minutes` compares an allowance; it does not approve or schedule a print. The owner chooses a start or target finish in Vitrous. A target finish includes the allowance; an already approved time is not silently moved. Read [the estimate details](../../docs/PREPARATION_TIMING.md) for the limits.
+
+For an approved launch, Vitrous turns on and checks the light before sending the file, then rechecks machine and materials. An unconfirmed light command produces an alert and is not automatically repeated. A restart during an existing print does not relight it. Never claim these settings remove the owner’s confirmation.
+
 ## Other commands
 
 - `atelier_control`: `pause`, `resume`, `cancel`, `light-on`, `light-off`, with `requested_by_user:true`.

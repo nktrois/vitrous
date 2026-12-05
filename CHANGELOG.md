@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 — 2026-12-05
+
+- Schedule an owner-confirmed start or target finish. Finish targets include a preparation allowance; one schedule is retained across restarts and can be cancelled. A late or uncertain start is never caught up or retried.
+- Turn the light on and read it back before sending an approved file. Recheck the printer and loaded materials afterwards; report an unconfirmed light command without retrying it.
+- Turn the light off after completion, cancellation or a terminal error, with a configurable delay. A new job or unresolved launch cancels the pending switch-off.
+- Estimate preparation separately from slicer printing time, using comparable observed starts and initial temperatures. Unknown preparation needs an explicit allowance for a finish target. Add the read-only MCP tool `atelier_estimate`.
+- Preserve the selected material colours and printer context for scheduled starts. Older schedules without a verified context require a new owner confirmation.
+- Count actual support extrusion separately from the slicer’s support-enabled flag. Read mass and profile estimates from additional 3MF metadata and refresh partial caches without changing files or annotations.
+- Align schedule radio controls, hide the time field for an immediate start and clear a stale plate/profile hint after the confirmations are checked.
+
 ## 0.1.0 — November 2026
 
 First public version, under the GNU AGPL v3.0 or later. The Vitrous name and logo are not covered by it (see TRADEMARK.md).

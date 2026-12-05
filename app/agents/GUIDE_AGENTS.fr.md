@@ -64,6 +64,14 @@ Choix indépendants par lancement : `leveling` vaut `true` par défaut ; `flow_c
 
 `atelier_calibration_record` consigne contexte, réalisation ou invalidation, sans commander la machine. `confirmed_by_user:true` doit correspondre à une confirmation réelle ; `expected_revision` reprend la valeur lue. Les références facultatives `calibration_references` sont recontrôlées au lancement.
 
+## Préparation et programmation
+
+Appeler `atelier_estimate` en lecture seule avec le vrai fichier, les associations et les options de calibration envisagées. L’outil sépare temps du trancheur et préparation. Des départs comparables observés donnent une fourchette indicative ; une donnée absente reste inconnue. `observed_starts` donne le nombre de mesures et `guaranteed_deadline` reste faux.
+
+La marge facultative `preparation_minutes` compare un budget ; elle ne confirme ni ne programme une impression. Le propriétaire choisit le départ ou la fin souhaitée dans Vitrous. La fin souhaitée inclut cette marge ; un horaire déjà approuvé n’est pas déplacé silencieusement. Voir [les limites de l’estimation](../../docs/PREPARATION_TIMING.md).
+
+Pour un départ approuvé, Vitrous allume et relit la lumière avant le fichier, puis revérifie machine et matières. Un éclairage non confirmé produit une alerte, sans répétition automatique. Un redémarrage pendant un travail ne le rallume pas. Ces réglages ne remplacent jamais la confirmation du propriétaire.
+
 ## Autres commandes
 
 - `atelier_control` : `pause`, `resume`, `cancel`, `light-on`, `light-off`, avec `requested_by_user:true`.

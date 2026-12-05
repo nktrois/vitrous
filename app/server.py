@@ -3,6 +3,7 @@ import contextlib
 import csv
 import io
 import json
+import math
 import mimetypes
 import os
 import re
@@ -19,6 +20,8 @@ from storage import MAX_FILE, MAX_LIBRARY, filename
 from library import Store, identifier
 from media import CameraHub, Timelapses
 from automation import Automations
+from routines import Routines
+from planning import Planning, allowance
 from replay import Replay, job_data as replay_job, gcode as replay_gcode
 
 ROOT = Path(__file__).resolve().parent
@@ -27,6 +30,7 @@ import access
 import machines
 from preparation_import import import_preparation, MAX_IMPORT
 ACTIONS = {'pause', 'resume', 'cancel', 'light-on', 'light-off', 'transfer', 'start','set-temperatures','clear-platform'}
+CONFIRM_ATTEMPTS = 5
 
 from calibration import CalibrationBook
 from diagnostics import Diagnostics
@@ -62,9 +66,11 @@ class App:
         self.camera_hub=CameraHub(self.camera_client)
         self.media=Timelapses(self.store,self.camera_hub)
         self.automations=Automations(self)
+        self.routines=Routines(self)
         self.replay_transfer=threading.BoundedSemaphore(1)
         try:self.replay=Replay(self.data)
         except (OSError,ValueError,sqlite3.Error):self.replay=None
+        self.planning=Planning(self)
         self.dossiers=Dossiers(self)
         self.diagnostics=Diagnostics(self)
         self.poller_started=False
@@ -84,6 +90,7 @@ class App:
     def background_automations(self):
         while not self.stopping.is_set():
             self.automations.tick()
+            self.routines.tick()
             if self.replay:
                 try:
                     with self.store.db() as c:
@@ -110,9 +117,11 @@ class App:
             state = self.client().detail()
             self.state, self.connected, self.error = state, True, None
             self.store.observe(state)
+            self.routines.light_observation(state)
             return state
         except (PrinterError, ValueError) as error:
             self.connected, self.error = False, str(error)
+            self.routines.light_observation(None)
             raise
         finally:
             self.checked_at = time.time()
@@ -138,6 +147,7 @@ class App:
         machine=machines.public(self.machine()) if self.config else None
         if machine:machine['controls_enabled']=self.controls_enabled()
         return {'configured': bool(self.config), 'connected': self.connected,'pending_launch':self.store.pending_launch(),
+                'scheduled_print':self.routines.current(),
                 'machine': machine,
                 'camera_configured': bool(self.config or self.camera_config),
                 'theme':settings['theme'],'timelapse_enabled':settings['timelapse'],
@@ -149,10 +159,26 @@ class App:
                 'library_bytes': usage['bytes'],'file_count':usage['count'],
                 'library_limit': MAX_LIBRARY, 'file_limit': MAX_FILE}
 
+    def print_plan(self, body):
+        row,path=self.store.file(body.get('file_id'))
+        if not row['info'].get('sliced'):
+            raise ValueError('Choisis une plaque déjà tranchée pour estimer sa durée.')
+        options={key:body.get(key,default) for key,default in (('leveling',True),('flow_calibration',False))}
+        if any(type(value) is not bool for value in options.values()):
+            raise ValueError('Option de calibration incorrecte.')
+        state=self.state or {}
+        selected=body.get('mappings')
+        if selected is not None and self.connected:
+            mappings=self.mappings(row,{'mappings':selected,'manual_tools':body.get('manual_tools') is True},state)
+        else:
+            mappings=[]
+        return self.planning.plan(row,path,options,state,mappings,body.get('preparation_minutes'))
+
     def overview(self):
         return {'status':self.status(),'settings':self.store.settings(),'camera':self.camera_hub.health(),
                 'alerts':self.store.alerts(),'queue':self.store.queue(),
-                'automations':self.automations.public(),'history':self.store.history()}
+                'automations':self.automations.public(),'history':self.store.history(),'schedules':self.routines.recent(),
+                'timing':self.planning.live(self.state,next(iter(self.store.history()['jobs']),None))}
 
     def configure_camera(self, body):
         candidate = {'host': body.get('host', '')}
@@ -225,6 +251,15 @@ class App:
             state = self.poll()
             if action in ('start','transfer') and self.store.pending_launch():
                 raise ValueError('Un lancement reste à vérifier. Consulte son état puis utilise la résolution après vérification physique du plateau.')
+            if action in ('start','transfer') and self.routines.current():
+                raise ValueError('Une impression est programmée. Annule-la avant d’en lancer ou d’en envoyer une autre.')
+            start_at=finish_at=None
+            if 'start_at' in body or 'finish_at' in body:
+                if action!='start':raise ValueError('Seule une impression peut être programmée.')
+                if body.get('finish_at') is not None:
+                    finish_at=body['finish_at']
+                elif body.get('start_at') is not None:
+                    start_at,finish_at=Routines.check_time(body['start_at'])
             machine=self.machine();profile=machines.PROFILES[machine]
             if not self.controls_enabled() and action not in ('light-on','light-off'):
                 raise ValueError(profile['name']+' : modèle pas encore vérifié sur une vraie machine, Vitrous reste en surveillance. Voir ATELIER_UNVERIFIED_CONTROL dans la configuration.')
@@ -248,6 +283,17 @@ class App:
                     raise ValueError('Envoie un 3MF avec une seule plaque déjà tranchée pour la '+profile['name']+'.')
             elif action in ('transfer', 'start'):
                 raise ValueError('Choisis un fichier.')
+            plan=None
+            if action=='start':
+                plan=self.print_plan({**body,'file_id':file_id})
+            if finish_at is not None:
+                if type(finish_at) not in (int,float) or not math.isfinite(finish_at):
+                    raise ValueError('Choisis une heure de fin souhaitée valide.')
+                if plan['slicer_seconds'] is None:
+                    raise ValueError('Le fichier ne contient pas de durée estimée utilisable pour une heure de fin.')
+                if plan['preparation_allowance_seconds'] is None:
+                    raise ValueError('Renseigne une marge pour le chauffage et les calibrations ; leur durée n’est pas encore estimée.')
+                start_at,finish_at=Routines.check_time(finish_at-plan['budget_seconds'],finish_at)
             for key in ('leveling','flow_calibration'):
                 if key in body and (action!='start' or type(body[key]) is not bool):raise ValueError('Option de calibration incorrecte.')
             references=self.calibrations.references(body.get('calibration_references')) if action=='start' else []
@@ -265,9 +311,9 @@ class App:
             self.challenges[token] = {'action': action, 'file_id': file_id, 'file': state['file'],
                                       'queue_id':queue_id,'calibration_references':references,
                                       'leveling':body.get('leveling',True),'flow_calibration':body.get('flow_calibration',False),
-                                      'targets':targets,
+                                      'targets':targets,'start_at':start_at,'finish_at':finish_at,'planning':plan,
                                       'elapsed': state['elapsed'], 'until': time.time()+90}
-            return {'challenge': token, 'expires_in': 90, 'file': state['file'], 'state': state['state'], 'slots': state['slots']}
+            return {'challenge': token, 'expires_in': 90, 'file': state['file'], 'state': state['state'], 'slots': state['slots'],'planning':plan}
 
     def mappings(self, row, body, state):
         chosen = body.get('mappings')
@@ -313,6 +359,27 @@ class App:
             raise ValueError(f'Le fichier attend du {expected}, l’imprimante annonce du {loaded}.')
         return []
 
+    def schedule_context(self, mappings, state):
+        return {'machine': self.machine(), 'mappings': mappings, 'filament': state.get('filament') or ''}
+
+    def reserve_start(self, row, mappings, queue_id, options, state, manual_tools=False):
+        expected = self.schedule_context(mappings, state)
+        attempted = self.routines.before_launch(secrets.token_hex(16), state)
+        if attempted is not None:
+            state = self.poll()
+            if state['state'] not in IDLE:
+                self.routines.manual_light(state)
+                raise ValueError('L’imprimante a changé d’état avant l’envoi. Aucun fichier envoyé.')
+            selected = [{'tool':m['toolId'],'slot':m['slotId'],'color':m['slotMaterialColor']} for m in mappings]
+            current = self.mappings(row, {'mappings':selected,'manual_tools':manual_tools}, state)
+            if self.schedule_context(current, state) != expected:
+                raise ValueError('Les matières ont changé avant l’envoi. Aucun fichier envoyé.')
+        launch_id = self.store.record_launch(row['id'],mappings,queue_id,options=options,reserve=True)
+        if attempted is not None:
+            self.routines.light_launch = launch_id
+        self.planning.capture(launch_id,row,self.store.file(row['id'])[1],options,mappings,state)
+        return launch_id
+
     def action(self, body):
         with self.lock:
             challenge = self.challenges.pop(body.get('challenge', ''), None)
@@ -333,10 +400,16 @@ class App:
                 mappings = self.mappings(row, body, state) if action == 'start' else None
                 remote_name = row['remote_name']
                 queue_id=challenge.get('queue_id')
+                if action=='start' and challenge.get('start_at'):
+                    options={'leveling':challenge.get('leveling',True),'flow_calibration':challenge.get('flow_calibration',False)}
+                    if challenge.get('calibration_references'):options['calibration_references']=self.calibrations.references(challenge['calibration_references'])
+                    sid=self.routines.create(row['id'],queue_id,challenge['start_at'],challenge.get('finish_at'),body.get('mappings') or [],body.get('manual_tools') is True,options,self.schedule_context(mappings,state),challenge.get('planning'))
+                    return {'confirmed':True,'scheduled':True,'schedule_id':sid,'start_at':challenge['start_at'],
+                            'message':'Impression programmée. Le plateau doit rester libre jusqu’au départ ; Vitrous revérifiera l’imprimante avant d’envoyer.'}
                 if action=='start':
                     options={'leveling':challenge.get('leveling',True),'flow_calibration':challenge.get('flow_calibration',False)}
                     if challenge.get('calibration_references'):options['calibration_references']=self.calibrations.references(challenge['calibration_references'])
-                    launch_id=self.store.record_launch(row['id'],mappings,queue_id,options=options,reserve=True)
+                    launch_id=self.reserve_start(row,mappings,queue_id,options,state,body.get('manual_tools') is True)
                 try:
                     client.upload(path, remote_name, start=action=='start', mappings=mappings,
                                   leveling=challenge.get('leveling',True),flow_calibration=challenge.get('flow_calibration',False),
@@ -349,7 +422,13 @@ class App:
                     raise
                 if action=='start':self.store.launch_sent(launch_id)
             elif action.startswith('light-'):
-                client.control('lightControl_cmd', {'status': 'open' if action=='light-on' else 'close'})
+                self.routines.manual_light(state)
+                self.store.event(action,'attempting')
+                try:
+                    client.control('lightControl_cmd', {'status': 'open' if action=='light-on' else 'close'})
+                except Exception:
+                    self.store.event(action,'unconfirmed')
+                    raise
             elif action=='set-temperatures':
                 client.control('temperatureCtl_cmd',machines.temperature_command(self.machine(),challenge['targets']))
             elif action=='clear-platform':
@@ -383,6 +462,51 @@ class App:
             if action=='start' and challenge.get('queue_id') and not confirmed:
                 with self.store.db() as c:c.execute("UPDATE queue SET state='unconfirmed' WHERE id=? AND job_id IS NULL",(challenge['queue_id'],))
             return {'confirmed': confirmed, 'message': 'Action confirmée par l’état de l’imprimante.' if confirmed else 'Commande envoyée, résultat non confirmé. Vérifie la caméra ou l’écran avant de réessayer.'}
+
+    def scheduled_start(self, schedule):
+        """Launch a print the owner scheduled, after the same checks as a manual launch. Never retried."""
+        with self.lock:
+            state=self.poll()
+            if not self.controls_enabled():raise ValueError('Ce modèle d’imprimante n’est pas encore vérifié : Vitrous reste en surveillance.')
+            if state['state'] not in IDLE:raise ValueError('L’imprimante n’était pas au repos à l’heure prévue.')
+            if self.store.pending_launch():raise ValueError('Un lancement précédent reste à vérifier.')
+            row,path=self.store.file(schedule['file_id'])
+            if not row['info']['sliced']:raise ValueError('Le fichier n’est plus une plaque tranchée.')
+            queue_id=schedule['queue_id']
+            if queue_id:
+                with self.store.db() as c:queued=c.execute('SELECT * FROM queue WHERE id=?',(queue_id,)).fetchone()
+                if not queued or queued['state']!='waiting' or queued['file_id']!=row['id']:raise ValueError('L’entrée de la file a changé depuis la programmation.')
+            # Materials are checked again against what is loaded now.
+            mappings=self.mappings(row,{'mappings':json.loads(schedule['mappings']),'manual_tools':bool(schedule['manual_tools'])},state)
+            verified_context = schedule.get('verified_context')
+            if not verified_context or json.loads(verified_context) != self.schedule_context(mappings, state):
+                raise ValueError('Les matières ou l’imprimante ont changé depuis la programmation. Vérifie puis programme à nouveau.')
+            options=json.loads(schedule['options'])
+            if options.get('calibration_references'):options['calibration_references']=self.calibrations.references(options['calibration_references'])
+            client=self.client()
+            launch_id=self.reserve_start(row,mappings,queue_id,options,state,bool(schedule['manual_tools']))
+            try:
+                client.upload(path,row['remote_name'],start=True,mappings=mappings,leveling=options['leveling'],
+                              flow_calibration=options['flow_calibration'],machine=self.machine())
+            except Exception as error:
+                self.store.launch_sent(launch_id);self.store.event('start','unconfirmed')
+                if queue_id:
+                    with self.store.db() as c:c.execute("UPDATE queue SET state='unconfirmed' WHERE id=? AND job_id IS NULL",(queue_id,))
+                uncertain=PrinterError('Transfert vers l’imprimante interrompu, résultat inconnu.');uncertain.sent=True
+                raise uncertain from error
+            self.store.launch_sent(launch_id);self.store.event('start','dispatched')
+            confirmed=False
+            for attempt in range(CONFIRM_ATTEMPTS):
+                if attempt:time.sleep(1)
+                try:
+                    current=self.poll()
+                    confirmed=current['state'] in ACTIVE and current['file']==row['remote_name']
+                    if confirmed:break
+                except PrinterError:break
+            self.store.event('start','confirmed' if confirmed else 'unconfirmed')
+            if queue_id and not confirmed:
+                with self.store.db() as c:c.execute("UPDATE queue SET state='unconfirmed' WHERE id=? AND job_id IS NULL",(queue_id,))
+            return {'confirmed':confirmed}
 
     def resolve_launch(self, body):
         if body.get('requested_by_user') is not True or body.get('plate_clear') is not True:
@@ -496,7 +620,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json({'error':'Accès réservé. Saisis le jeton d’accès.','login':'/login.html'},401)
             if path == '/api/health': return self.json({'status':'ok','configured':bool(app.config)})
             if path == '/api/ui-config': return self.json({'embed_origin':runtime.EMBED_ORIGIN})
-            if path == '/api/bootstrap': return self.json({'csrf':app.csrf, 'status':app.status(),'settings':app.store.settings(),'version':'0.1.0'})
+            if path == '/api/bootstrap': return self.json({'csrf':app.csrf, 'status':app.status(),'settings':app.store.settings(),'version':runtime.VERSION})
             if path == '/api/status': return self.json(app.status())
             if path == '/api/overview':return self.json(app.overview())
             if path == '/api/calibrations':return self.json(app.calibrations.status())
@@ -649,6 +773,7 @@ class Handler(BaseHTTPRequestHandler):
             body = self.body()
             if path == '/api/config': return self.json(app.configure(body))
             if path == '/api/launch-resolution':return self.json(app.resolve_launch(body))
+            if path == '/api/schedule/cancel':return self.json(app.routines.cancel(body))
             if path == '/api/camera-config': return self.json(app.configure_camera(body))
             if path == '/api/discover':
                 found=discover(body.get('host',''))
@@ -659,6 +784,7 @@ class Handler(BaseHTTPRequestHandler):
                 previous=app.store.settings()
                 if body.get('vision_auto',previous['vision_auto']) and not body.get('vision_model',previous['vision_model']):raise ValueError('Choisis un modèle local avant la surveillance automatique.')
                 return self.json(app.store.update_settings(body))
+            if path == '/api/plan':return self.json(app.print_plan(body))
             if path == '/api/print-requests':
                 result=app.store.request_print(body);result['approval_url']=runtime.PUBLIC_URL+'#queue'
                 return self.json(result)

@@ -5,6 +5,8 @@ import re
 import urllib.parse
 import urllib.request
 
+VERSION = '0.2.0'
+
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):

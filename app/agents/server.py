@@ -178,7 +178,7 @@ class Adapter:
         return self.tool_text(text)
 
     def capabilities(self):
-        return {'adapter_version': '0.1.0', 'app_url': APP, 'transport': 'stdio',
+        return {'adapter_version': runtime.VERSION, 'app_url': APP, 'transport': 'stdio',
                 'protocol_versions': ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'],
                 'read_only': self.read_only, 'tool_prefix': self.tool_prefix, 'tools': self.tools,
                 'images_included': False, 'credentials_included': False,
@@ -259,7 +259,7 @@ class Adapter:
             if method == 'initialize':
                 version = params.get('protocolVersion')
                 result = {'protocolVersion': version if version in self.capabilities()['protocol_versions'] else '2025-11-25',
-                          'serverInfo': {'name': 'vitrous', 'version': '0.1.0'},
+                          'serverInfo': {'name': 'vitrous', 'version': runtime.VERSION},
                           'capabilities': {'tools': {'listChanged': False}, 'resources': {}, 'prompts': {'listChanged': False}},
                           'instructions': self.instructions()}
             elif method == 'ping':

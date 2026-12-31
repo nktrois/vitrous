@@ -1,11 +1,12 @@
 """Installation settings. Machine credentials belong in the private data volume."""
+import ipaddress
 import os
 from pathlib import Path
 import re
 import urllib.parse
 import urllib.request
 
-VERSION = '0.2.0'
+VERSION = '0.3.0'
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -32,6 +33,28 @@ def http_root(value, *, loopback=False):
     return value.rstrip('/')
 
 
+def private_root(value):
+    """Address of a model server on this machine, the local network or a Tailscale network.
+
+    Some servers publish their API under a prefix, for example /inference. A trailing /v1 is
+    accepted because most model servers show their address with it.
+    """
+    parsed = urllib.parse.urlsplit(value)
+    path = re.sub(r'/v1$', '', parsed.path.rstrip('/'))
+    if path and not re.fullmatch(r'(/[A-Za-z0-9][A-Za-z0-9._-]*){1,4}', path):
+        raise ValueError('Invalid model server path.')
+    origin = http_root(urllib.parse.urlunsplit(parsed._replace(path='')))
+    host = urllib.parse.urlsplit(origin).hostname.lower()
+    try:
+        address = ipaddress.ip_address(host)
+        private = address.is_private and not address.is_link_local or address in ipaddress.ip_network('100.64.0.0/10')
+    except ValueError:
+        private = '.' not in host or host.endswith(('.local', '.lan', '.home.arpa', '.internal', '.ts.net'))
+    if not private:
+        raise ValueError('The chat model must be on a private network.')
+    return origin + path
+
+
 def settings_from(environ):
     port = int(environ.get('ATELIER_PORT', '8771'))
     if not 1024 <= port <= 65535:
@@ -44,6 +67,10 @@ def settings_from(environ):
     excluded = tuple(filter(None, (v.strip() for v in environ.get('ATELIER_OLLAMA_EXCLUDE', '').split(','))))
     if len(excluded) > 32 or any(len(v) > 160 or any(ord(c) <= 32 for c in v) for v in excluded):
         raise ValueError('Invalid local model exclusion list.')
+    chat = environ.get('ATELIER_CHAT_URL', '').strip()
+    chat_key = environ.get('ATELIER_CHAT_KEY', '').strip()
+    if any(not 32 < ord(c) < 127 for c in chat_key):
+        raise ValueError('Invalid ATELIER_CHAT_KEY.')
     hosts = {'localhost', '127.0.0.1', urllib.parse.urlsplit(public).hostname.lower()}
     for host in environ.get('ATELIER_ALLOWED_HOSTS', '').split(','):
         host = host.strip().lower()
@@ -58,6 +85,9 @@ def settings_from(environ):
         'FRAME_ANCESTORS': "'self'" + (' ' + embed if embed else ''),
         'ALLOWED_HOSTS': frozenset(hosts),
         'EXCLUDED_MODELS': frozenset(excluded),
+        'CHAT_URL': private_root(chat) if chat else None,
+        'CHAT_MODEL': environ.get('ATELIER_CHAT_MODEL', '').strip() or None,
+        'CHAT_KEY': chat_key or None,
         'UNVERIFIED_CONTROL': environ.get('ATELIER_UNVERIFIED_CONTROL', '') == '1',
         'LANGUAGE': 'en' if environ.get('ATELIER_LANGUAGE', '').lower().startswith('en') else 'fr',
         'LOCAL_SERVICES': {

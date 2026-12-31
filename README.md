@@ -6,7 +6,7 @@
 
 <p align="center">English · <a href="README.fr.md">Français</a></p>
 
-<p align="center"><b>v0.2.0</b> · Designed and developed by <a href="https://github.com/nktrois">nktrois</a> (Hugo Lefer), still under active development.</p>
+<p align="center"><b>v0.3.0</b> · Designed and developed by <a href="https://github.com/nktrois">nktrois</a> (Hugo Lefer). Planned as the final version: from here on, fixes only.</p>
 
 <p align="center"><img src="docs/images/ghost-timelapse.webp" alt="Timelapse of the four-material ghost figurine printing on the Creator 5 Pro, zoomed on the part" width="440"> <img src="docs/images/ghost-cad.webp" alt="The ghost figurine CAD model turning: white body, black eyes and mouth, red tongue, grey base" width="440"></p>
 <p align="center"><sub><b>Four materials, four toolheads, driven by a local model.</b> PLA body, ASA eyes and mouth, PETG tongue, TPU base. Qwen3 Coder, running in LM Studio on a PC, read the loaded spools, matched every part to its material, had Vitrous slice it and requested the print. That first attempt failed when the purge tower toppled; the same part and mapping were re-sliced through the same MCP tools with a stronger tower, and the owner confirmed the start in Vitrous. Left, the real timelapse of that print, zoomed on the part; right, the CAD model.</sub></p>
@@ -30,7 +30,7 @@ Vitrous is a small local web app for Flashforge printers that speak the LAN API.
 
 It runs on a PC, a NAS or a home server, needs only Python, talks to no cloud, and treats every physical command as something to confirm rather than something to retry.
 
-<p align="center"><img src="docs/images/overview-dark.png" alt="Vitrous overview during a print: camera, progress, four heads, chamber and material station" width="900"></p>
+<p align="center"><img src="docs/images/assistant-dark.png" alt="Vitrous overview during a print: camera, built-in assistant with a confirmation card, progress and temperatures" width="900"></p>
 
 ## From a failed first try to a fix
 
@@ -113,6 +113,7 @@ That run also exposed a weakness: the model declared the plate clear without ask
 - **Automatic lighting.** The light turns on when Vitrous sees a new print begin (on by default, adjustable in Automations). For a print confirmed in Vitrous, the light is turned on and checked before the file is sent. An unconfirmed light command is reported and never retried automatically. Light-off after completion, cancellation or an error is independent; its default delay is 1 minute.
 - **Preparation estimates.** Heating and calibration are separate from the slicer time. Comparable observed starts provide an indicative range; when they are missing, you choose an allowance for a target finish. `atelier_estimate` exposes the same estimates to MCP clients without commanding the printer. [How estimates work](docs/PREPARATION_TIMING.md).
 - **History and records.** Observed jobs, filament use per spool, calibration log, timelapses, a replay that lines up toolpaths with recorded temperatures, and a ZIP export of a finished print.
+- **Built-in assistant.** A chat panel beside the camera, answered by your own model in LM Studio or Ollama on the private network. It reads the printer, files and queue; each action waits for your click on a card. [Setup](docs/en/ASSISTANT.md).
 - **AI through MCP.** One stdio server for every MCP client, with read-only and preparation-only profiles, schema-checked tools, no shell and no raw G-code.
 - **Optional extras.** Push notifications through your own ntfy server, image review by a local vision model (Ollama on the server, or LM Studio on a PC through a worker; advisory only, never stops a print), and a small embeddable widget.
 
@@ -235,6 +236,7 @@ Settings are environment variables; the useful ones:
 | `ATELIER_PORT` | `8771` | Loopback port |
 | `ATELIER_PUBLIC_URL` | `http://localhost:8771` | Address used by the browser; another host turns on the access token |
 | `ATELIER_ALLOWED_HOSTS` | empty | Extra host names accepted |
+| `ATELIER_CHAT_URL` | empty | Model server (LM Studio, Ollama) of the built-in assistant, on the private network; empty hides the assistant |
 | `ATELIER_UNVERIFIED_CONTROL` | empty | `1` allows commands on unverified printer models |
 | `ATELIER_LANGUAGE` | `fr` | Language of the ntfy notifications sent by the server: `fr` or `en` |
 
@@ -249,7 +251,7 @@ The web interface and the MCP bridge use the same server API, so there is one se
 ## Documentation
 
 - [Installation](docs/INSTALLATION.md), [configuration](docs/CONFIGURATION.md) and [migration](docs/MIGRATION.md)
-- [AI clients](docs/en/AI_CLIENTS.md), [LM Studio](docs/en/LM_STUDIO.md), [slicing with an AI](docs/en/PREPARATION.md), [MCP tools](docs/MCP.md) (French) and the [agent guide](app/agents/GUIDE_AGENTS.md)
+- [AI clients](docs/en/AI_CLIENTS.md), [LM Studio](docs/en/LM_STUDIO.md), [built-in assistant](docs/en/ASSISTANT.md), [slicing with an AI](docs/en/PREPARATION.md), [MCP tools](docs/MCP.md) (French) and the [agent guide](app/agents/GUIDE_AGENTS.md)
 - [Security](SECURITY.md), [architecture](docs/ARCHITECTURE.md), [provenance](docs/PROVENANCE.md), [roadmap](docs/ROADMAP.md)
 
 ## Development
@@ -262,11 +264,11 @@ Runs the full test suite on synthetic data (no network beyond loopback), checks 
 
 ## Status
 
-**v0.2.0, 5 December 2026.** Second public release, developed by nktrois after v0.1.0 on 1 December. Scheduled starts, preparation estimates and automatic lighting. An owner-confirmed scheduled print completed on a real Creator 5 Pro: light on before transfer, one start, then automatic light-off 61 seconds after completion. See the [release notes](docs/releases/v0.2.0.md) for verification and remaining real-machine checks.
+**v0.3.0, 31 December 2026.** Built-in assistant beside the camera, using your own model, and large plates imported without exhausting memory. v0.2.0 had added scheduled starts, preparation estimates and automatic lighting, tried on a real Creator 5 Pro. See the [release notes](docs/releases/v0.3.0.md) for verification and what is still to be tried.
 
 - **End to end with a local model:** LM Studio and `qwen/qwen3-coder-30b` sliced a part on a PC, published it to Vitrous in Docker on a home server, started it and followed it to a finished print on a real Creator 5 Pro (see above).
 - **Running in Docker on a home server**, replacing an earlier private tool without losing its files, timelapses, history or dashboard widget.
-- **318 Python scenarios pass on Windows and Linux**, with JavaScript, translation (1,100 strings), library, widget and MCP discovery checks. Automated tests use synthetic data and refuse non-loopback connections.
+- **362 Python scenarios pass on Windows and Linux**, with JavaScript, translation (1,195 strings), library, widget and MCP discovery checks. Automated tests use synthetic data and refuse non-loopback connections.
 - **Four-colour print driven by a hosted model:** GPT sliced a four-colour model and started it on the four toolheads through MCP; the job finished on the real machine (the Saturn tray at the top).
 - MCP tools also used with Claude and Gemini.
 - **Multi-material and owner confirmation on real prints:** a PLA + PETG token and a four-material figurine, sliced and requested by a local model and started only after confirmation in Vitrous; the PC vision worker ran against the NAS during both (see the [report](docs/essais/multimateriaux-et-vigie-2026-11-30.md)).

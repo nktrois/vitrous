@@ -35,6 +35,7 @@ CONFIRM_ATTEMPTS = 5
 from calibration import CalibrationBook
 from diagnostics import Diagnostics
 from dossiers import Dossiers
+from chat import Chat
 
 class App:
     def __init__(self, data, start_poller=True):
@@ -73,6 +74,7 @@ class App:
         self.planning=Planning(self)
         self.dossiers=Dossiers(self)
         self.diagnostics=Diagnostics(self)
+        self.chat=Chat(self)
         self.poller_started=False
         if start_poller:self.start()
 
@@ -85,6 +87,7 @@ class App:
 
     def close(self):
         self.stopping.set()
+        self.chat.stop()
         self.camera_hub.close()
 
     def background_automations(self):
@@ -382,6 +385,17 @@ class App:
 
     def action(self, body):
         with self.lock:
+            kind = self.challenges.get(body.get('challenge', ''), {}).get('action')
+            try:
+                return self.run_action(body)
+            except (ValueError, PrinterError) as error:
+                # A start stopped before anything was sent must leave a trace: the owner may miss the message.
+                if kind == 'start' and self.store.pending_launch() is None:
+                    self.store.event('start', 'refused: ' + str(error)[:200])
+                raise
+
+    def run_action(self, body):
+        with self.lock:
             challenge = self.challenges.pop(body.get('challenge', ''), None)
             if not challenge or challenge['until'] < time.time():
                 raise ValueError('La confirmation a expiré. Vérifie l’impression puis recommence.')
@@ -422,7 +436,7 @@ class App:
                     raise
                 if action=='start':self.store.launch_sent(launch_id)
             elif action.startswith('light-'):
-                self.routines.manual_light(state)
+                self.routines.manual_light(state, 'open' if action=='light-on' else 'close')
                 self.store.event(action,'attempting')
                 try:
                     client.control('lightControl_cmd', {'status': 'open' if action=='light-on' else 'close'})
@@ -622,6 +636,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/ui-config': return self.json({'embed_origin':runtime.EMBED_ORIGIN})
             if path == '/api/bootstrap': return self.json({'csrf':app.csrf, 'status':app.status(),'settings':app.store.settings(),'version':runtime.VERSION})
             if path == '/api/status': return self.json(app.status())
+            if path == '/api/chat':return self.json(app.chat.public())
+            if path == '/api/chat/models':return self.json(app.chat.models())
+            if path == '/api/chat/server':return self.json(app.chat.server())
             if path == '/api/overview':return self.json(app.overview())
             if path == '/api/calibrations':return self.json(app.calibrations.status())
             if path == '/api/diagnostics':return self.json(app.diagnostics.snapshot())
@@ -703,13 +720,13 @@ class Handler(BaseHTTPRequestHandler):
                 row, file = app.store.file(path.rsplit('/',1)[-1])
                 if not row['name'].lower().endswith('.3mf'):raise ValueError('Preview available for 3MF files; STL files open directly.')
                 from preparation_core.model_codec import preview_mesh, stl_bytes
-                return self.binary(stl_bytes(*preview_mesh(file.read_bytes())),'model/stl')
+                return self.binary(stl_bytes(*preview_mesh(file)),'model/stl')
             if path == '/camera/stream': return self.camera()
             if path == '/camera/snapshot':
                 if not (app.config or app.camera_config):raise ValueError('Caméra en attente de connexion.')
                 data,_,_=app.camera_hub.frame_after();return self.binary(data,'image/jpeg')
             name = 'index.html' if path in ('/', '/index.html') else path.lstrip('/')
-            if name not in ('index.html','app.js','style.css','theme.css','application.mjs','view-model.mjs','viewer.mjs','viewer.js','replay.mjs','replay-core.mjs','replay-viewer.mjs','replay-worker.mjs','replay.css','widget.html','widget.js','widget.css','widget-v2.css','manifest.webmanifest','icon.svg','workshop-ui.mjs','login.html','login.js','login.css','i18n.js','i18n-en.js'):
+            if name not in ('index.html','app.js','style.css','theme.css','application.mjs','view-model.mjs','viewer.mjs','viewer.js','replay.mjs','replay-core.mjs','replay-viewer.mjs','replay-worker.mjs','replay.css','widget.html','widget.js','widget.css','widget-v2.css','manifest.webmanifest','icon.svg','workshop-ui.mjs','chat.mjs','login.html','login.js','login.css','i18n.js','i18n-en.js'):
                 return self.json({'error':'Page inconnue.'},404)
             file = ROOT/'static'/name
             mime='text/javascript' if name.endswith(('.js','.mjs')) else 'text/css' if name.endswith('.css') else mimetypes.guess_type(name)[0] or 'application/octet-stream'
@@ -718,7 +735,7 @@ class Handler(BaseHTTPRequestHandler):
             self.json({'error':str(error)},400)
         except PrinterError as error:
             self.json({'error':str(error)},503)
-        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+        except (ConnectionError, TimeoutError):
             pass
         except Exception:
             self.json({'error':'Service momentanément indisponible.'},500)
@@ -803,7 +820,15 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/notifications/config':return self.json(app.automations.configure_push(body))
             if path == '/api/notifications/test':return self.json(app.automations.send_push('Vitrous','Les notifications privées de Vitrous fonctionnent.'))
             if path == '/api/vision/analyze':return self.json(app.automations.request_vision(),202)
+            if path == '/api/slicer/worker':return self.json(app.chat.pc_slicer.worker(body))
             if path == '/api/vision/worker':return self.json(app.automations.pc.call(body))
+            if path in ('/api/chat/send','/api/chat/decide','/api/chat/stop','/api/chat/clear','/api/chat/server'):
+                # Same rule as a start: the answer to a card comes from a page, not from an agent holding the token.
+                if not self.headers.get('Origin'):return self.json({'error':'Utilise l’assistant depuis l’interface de Vitrous.'},403)
+                if path == '/api/chat/send':return self.json(app.chat.send(body),202)
+                if path == '/api/chat/server':return self.json(app.chat.configure(body))
+                if path == '/api/chat/decide':return self.json(app.chat.decide(body))
+                return self.json(app.chat.stop() if path == '/api/chat/stop' else app.chat.clear())
             if path == '/api/challenge':
                 if body.get('action')=='start' and not self.headers.get('Origin'):
                     return self.json({'error':'Confirme le plateau et le profil avant le lancement.'},403)
@@ -827,7 +852,7 @@ class Handler(BaseHTTPRequestHandler):
             self.json({'error':str(error)},409)
         except PrinterError as error:
             self.json({'error':str(error)},503)
-        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+        except (ConnectionError, TimeoutError):
             pass
         except Exception:
             self.json({'error':'Opération interrompue. Vérifie l’état avant de réessayer.'},500)

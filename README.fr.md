@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · Français</p>
 
-<p align="center"><b>v0.2.0</b> · Conçu et développé par <a href="https://github.com/nktrois">nktrois</a> (Hugo Lefer), toujours en développement.</p>
+<p align="center"><b>v0.3.0</b> · Conçu et développé par <a href="https://github.com/nktrois">nktrois</a> (Hugo Lefer). Version finale prévue : la suite se limitera à des corrections.</p>
 
 <p align="center"><img src="docs/images/ghost-timelapse.webp" alt="Timelapse de la figurine fantôme en quatre matières sur la Creator 5 Pro, zoomé sur la pièce" width="440"> <img src="docs/images/ghost-cad.webp" alt="Le modèle CAO de la figurine fantôme qui tourne : corps blanc, yeux et bouche noirs, langue rouge, socle gris" width="440"></p>
 <p align="center"><sub><b>Quatre matières, quatre têtes, pilotées par un modèle local.</b> Corps en PLA, yeux et bouche en ASA, langue en PETG, socle en TPU. Qwen3 Coder, dans LM Studio sur un PC, a lu les bobines chargées, associé chaque partie à sa matière, fait trancher Vitrous et demandé l’impression. Ce premier essai a échoué quand la tour de purge s’est couchée ; la même pièce, avec les mêmes associations, a été retranchée par les mêmes outils MCP avec une tour renforcée, et le propriétaire a confirmé le lancement dans Vitrous. À gauche, le vrai timelapse de cette impression, zoomé sur la pièce ; à droite, le modèle CAO.</sub></p>
@@ -30,7 +30,7 @@ Vitrous est une petite application web locale pour les imprimantes Flashforge qu
 
 Elle tourne sur un PC, un NAS ou un serveur à la maison, ne demande que Python, ne passe par aucun cloud, et traite chaque commande physique comme une chose à confirmer, jamais à retenter au hasard.
 
-<p align="center"><img src="docs/images/overview-light.png" alt="Vue d’ensemble de Vitrous pendant une impression : caméra, avancement, quatre têtes, chambre et station de filaments" width="900"></p>
+<p align="center"><img src="docs/images/assistant-dark-fr.png" alt="Vue d’ensemble pendant une impression : caméra, assistant intégré avec une carte de confirmation, avancement et températures" width="900"></p>
 
 ## Du premier échec à la correction
 
@@ -113,6 +113,7 @@ Cet essai a aussi montré une faiblesse : le modèle a déclaré le plateau libr
 - **Éclairage automatique.** La lumière s’allume au début de chaque nouvelle impression vue par Vitrous (activé par défaut, réglable dans Automatisations). Pour un départ confirmé dans Vitrous, elle est allumée et relue avant l’envoi du fichier. Une commande d’éclairage non confirmée est signalée, sans répétition automatique. L’extinction après la fin, l’arrêt ou une erreur est indépendante ; son délai par défaut est d’une minute.
 - **Durée de préparation.** Chauffage et calibrations sont séparés du temps du trancheur. Des départs comparables observés donnent une fourchette indicative ; à défaut, tu choisis une marge pour viser une heure de fin. `atelier_estimate` fournit les mêmes estimations aux clients MCP sans commander l’imprimante. [Fonctionnement des estimations](docs/PREPARATION_TIMING.md).
 - **Historique et traces.** Travaux observés, consommation par bobine, carnet de calibrations, timelapses, relecture qui met en regard trajets et températures enregistrées, export ZIP d’une impression terminée.
+- **Assistant intégré.** Une discussion à côté de la caméra, avec ton propre modèle dans LM Studio ou Ollama sur le réseau privé. Il lit l’imprimante, les fichiers et la file ; chaque action attend ton clic sur une carte. [Réglage](docs/ASSISTANT.md).
 - **IA par MCP.** Un seul serveur stdio pour tous les clients MCP, avec des profils lecture seule et préparation seule, des outils vérifiés par schéma, sans shell ni G-code libre.
 - **En option.** Notifications sur ton propre serveur ntfy, examen d’image par un modèle de vision local (Ollama sur le serveur, ou LM Studio sur un PC grâce à un worker ; simple avis, jamais d’arrêt d’impression), et un petit widget à intégrer.
 
@@ -235,6 +236,7 @@ Les réglages passent par des variables d’environnement ; les plus utiles :
 | `ATELIER_PORT` | `8771` | Port local |
 | `ATELIER_PUBLIC_URL` | `http://localhost:8771` | Adresse du navigateur ; un autre hôte active le jeton d’accès |
 | `ATELIER_ALLOWED_HOSTS` | vide | Noms d’hôte supplémentaires acceptés |
+| `ATELIER_CHAT_URL` | vide | Serveur de modèle (LM Studio, Ollama) de l’assistant intégré, sur le réseau privé ; vide, l’assistant est masqué |
 | `ATELIER_UNVERIFIED_CONTROL` | vide | `1` autorise les commandes sur un modèle d’imprimante non vérifié |
 | `ATELIER_LANGUAGE` | `fr` | Langue des notifications ntfy envoyées par le serveur : `fr` ou `en` |
 
@@ -249,7 +251,7 @@ L’interface web et le pont MCP passent par la même API : un seul jeu de contr
 ## Documentation
 
 - [Installation](docs/INSTALLATION.md), [configuration](docs/CONFIGURATION.md) et [migration](docs/MIGRATION.md)
-- [Clients IA](docs/CLIENTS_IA.md), [LM Studio](docs/LM_STUDIO.md), [outils MCP](docs/MCP.md) et [guide des agents](app/agents/GUIDE_AGENTS.fr.md)
+- [Clients IA](docs/CLIENTS_IA.md), [LM Studio](docs/LM_STUDIO.md), [assistant intégré](docs/ASSISTANT.md), [outils MCP](docs/MCP.md) et [guide des agents](app/agents/GUIDE_AGENTS.fr.md)
 - [Sécurité](SECURITY.md), [architecture](docs/ARCHITECTURE.md), [provenance](docs/PROVENANCE.md), [feuille de route](docs/ROADMAP.md)
 
 ## Développement
@@ -262,11 +264,11 @@ Lance toute la suite de tests sur données synthétiques (aucun réseau hors bou
 
 ## État
 
-**v0.2.0, 5 décembre 2026.** Deuxième version publique, développée par nktrois après la v0.1.0 du 1er décembre. Départs programmés, estimations de préparation et éclairage automatique. Une impression programmée et confirmée par le propriétaire est allée à son terme sur une vraie Creator 5 Pro : lumière avant le transfert, départ unique, puis extinction automatique 61 secondes après la fin. Les [notes de version](docs/releases/v0.2.0.fr.md) détaillent les vérifications et les essais matériels restants.
+**v0.3.0, 31 décembre 2026.** Assistant intégré à côté de la caméra, avec ton propre modèle, et grands plateaux importés sans saturer la mémoire. La v0.2.0 avait ajouté les départs programmés, les estimations de préparation et l’éclairage automatique, essayés sur une vraie Creator 5 Pro. Les [notes de version](docs/releases/v0.3.0.fr.md) détaillent les vérifications et ce qui reste à essayer.
 
 - **De bout en bout avec un modèle local :** LM Studio et `qwen/qwen3-coder-30b` ont tranché une pièce sur un PC, l’ont publiée dans Vitrous sous Docker sur un serveur domestique, l’ont lancée et suivie jusqu’à une impression terminée sur une vraie Creator 5 Pro (voir plus haut).
 - **En service sous Docker sur un serveur domestique**, à la place d’un ancien outil privé, sans perte de fichiers, timelapses, historique ni widget de tableau de bord.
-- **318 scénarios Python passent sur Windows et Linux**, avec les contrôles JavaScript, traductions (1 100 chaînes), bibliothèque, widget et découverte MCP. Les tests automatiques utilisent des données synthétiques et refusent les connexions hors boucle locale.
+- **362 scénarios Python passent sur Windows et Linux**, avec les contrôles JavaScript, traductions (1 195 chaînes), bibliothèque, widget et découverte MCP. Les tests automatiques utilisent des données synthétiques et refusent les connexions hors boucle locale.
 - **Impression en quatre couleurs pilotée par un modèle hébergé :** GPT a tranché un modèle en quatre couleurs et l’a lancé sur les quatre têtes par MCP ; le travail s’est terminé sur la vraie machine (le vide-poche Saturne en haut de page).
 - Outils MCP utilisés aussi avec Claude et Gemini.
 - **Multimatériaux et confirmation du propriétaire sur de vraies impressions :** un jeton PLA + PETG et une figurine en quatre matières, tranchés et demandés par un modèle local, lancés seulement après confirmation dans Vitrous ; le worker de vision du PC tournait contre le NAS pendant les deux (voir le [compte rendu](docs/essais/multimateriaux-et-vigie-2026-11-30.md)).

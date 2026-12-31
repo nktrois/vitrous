@@ -3,7 +3,7 @@ services:
   app:
     build:
       context: "."
-    image: "vitrous:0.1.0"
+    image: "vitrous:0.3.0"
     restart: "unless-stopped"
     # Linux Docker Engine. The application itself listens only on loopback.
     network_mode: "host"
@@ -18,6 +18,9 @@ services:
       ATELIER_NTFY_URL: "${ATELIER_NTFY_URL:-http://127.0.0.1:2586}"
       ATELIER_OLLAMA_URL: "${ATELIER_OLLAMA_URL:-http://127.0.0.1:11434}"
       ATELIER_OLLAMA_EXCLUDE: "${ATELIER_OLLAMA_EXCLUDE:-}"
+      ATELIER_CHAT_URL: "${ATELIER_CHAT_URL:-}"
+      ATELIER_CHAT_MODEL: "${ATELIER_CHAT_MODEL:-}"
+      ATELIER_CHAT_KEY: "${ATELIER_CHAT_KEY:-}"
       ATELIER_UNVERIFIED_CONTROL: "${ATELIER_UNVERIFIED_CONTROL:-}"
       ATELIER_LANGUAGE: "${ATELIER_LANGUAGE:-}"
     volumes:
@@ -25,7 +28,7 @@ services:
     read_only: true
     cap_drop: ["ALL"]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: "256m"
+    mem_limit: "512m"
     cpus: 0.5
     pids_limit: 64
     stop_grace_period: "20s"

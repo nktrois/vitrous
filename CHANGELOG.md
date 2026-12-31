@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0 — 2026-12-31
+
+- Large plates import without exhausting memory. Sliced files and model meshes are now read as a stream: checking a 14 MB plate peaked near 500 MB and now stays under 100 MB. Imports accept sliced plates up to 256 MiB (was 64), with 512 MiB of G-code unpacked, and models up to one million triangles in total (250,000 per part). The import timeout is 15 minutes and the Docker memory limit 512 MB.
+- 3MF models encoded so as to hide XML declarations, and G-code lines over 1 MiB, are refused.
+- The assistant's model server is chosen in Automations, with an optional token stored on the server; nothing is preset. The assistant can also slice an STL or 3MF in one material when OrcaSlicer is configured beside Vitrous or on another computer running `tools/slicer_worker.py`, after a confirmation card.
+- The assistant works with Ollama on the same machine as Vitrous, with a fixed context size and shorter readings. Small models may give a file name instead of its id, and leave out the slot when only one holds the material; the card always shows what was understood. No card is shown to queue or print a file that is not sliced yet. One card can slice a part and add its print request to the queue. The panel shows how long an answer has been running.
+- The assistant's model address accepts a path prefix and a trailing `/v1`, and the model list shows readable names when the server gives them.
+- MCP clients see the application version instead of 0.1.0.
+- Declining a print request or removing a queue entry asks for confirmation, away from the launch button. The printer is checked again when launching instead of failing after 90 seconds; messages stay visible on a phone. Refused starts and declined requests appear in the command log with their reason.
+- The automatic switch-off after a print is read back, repeated up to three times if the lamp stays on, then reported. A light switched off during a print stays off, and lamp changes made outside Vitrous appear in the command log.
+- Closing a page while the camera streams no longer writes an error to the log on Windows.
+- Command-line tool calls (`--call`) print the real refusal, as MCP already did, instead of a generic message. A model that is too large is refused with its dimensions and the 250 mm limit; a failed import names the HTTP code.
+- Assistant panel beside the camera: talk to a model served on the private network by LM Studio, Ollama or another OpenAI-compatible server. Off until `ATELIER_CHAT_URL` is set; the address must be private.
+- The assistant reads the printer, library, queue and history directly. Every action (pause, resume, cancel, light, temperatures, plate, queue, print request) becomes a card with the exact command, valid five minutes and once, sent only after the owner confirms in the page. A print still needs its usual plate and profile check.
+- The conversation stays on the Vitrous server. The assistant cannot see the camera. A print request that already waits is not offered a second time.
+
 ## 0.2.0 — 2026-12-05
 
 - Schedule an owner-confirmed start or target finish. Finish targets include a preparation allowance; one schedule is retained across restarts and can be cancelled. A late or uncertain start is never caught up or retried.

@@ -82,7 +82,7 @@ Exemple de préparation, après inspection et confirmation des matières :
 
 `request_id` et `run_id` n’acceptent que minuscules, chiffres, `-` et `_`. Les refus nomment le contrôle ou l’argument en cause, pour que le modèle puisse se corriger.
 
-Les sources sont limitées à 32 Mio, 250 000 triangles, 64 parties et 250 mm par axe. Seuls les STL fermés et les 3MF assemblés en millimètres sont acceptés. Les réglages et G-code du projet source ne sont pas exécutés. Une même demande terminée est réutilisée seulement si modèle, arguments, profils et empreintes de moteur correspondent ; une demande interrompue doit être examinée avant d’utiliser un nouvel identifiant.
+Les sources sont limitées à 32 Mio, 250 000 triangles par partie et un million au total, 64 parties et 250 mm par axe. Un plateau tranché peut peser jusqu’à 256 Mio, avec 512 Mio de G-code une fois décompressé ; il est vérifié en lecture continue. Sur un petit serveur, l’import d’un grand plateau peut prendre plusieurs minutes. La relecture 3D reste limitée à 128 Mio de G-code. Seuls les STL fermés et les 3MF assemblés en millimètres sont acceptés. Les réglages et G-code du projet source ne sont pas exécutés. Une même demande terminée est réutilisée seulement si modèle, arguments, profils et empreintes de moteur correspondent ; une demande interrompue doit être examinée avant d’utiliser un nouvel identifiant.
 
 ## Traces et test de démonstration
 

@@ -10,9 +10,9 @@ import zipfile
 from preparation_base import process_settings, QUALITIES
 from preparation_core.model_codec import inspect
 from preparation_core.validate_slice import validate
-from storage import MAX_LIBRARY
+from storage import MAX_FILE, MAX_LIBRARY
 
-MAX_IMPORT = 100 * 1024 * 1024
+MAX_IMPORT = MAX_FILE + 40 * 1024 * 1024
 MAX_ARCHIVES = 10 * 1024 * 1024 * 1024
 
 
@@ -37,7 +37,7 @@ def import_preparation(app, payload):
                 if len(entries) != 3 or len(source_names) != 1 or names != {'ready.3mf', 'recipe.json'} | source_names:
                     raise ValueError('Import requires ready.3mf, recipe.json and one source STL/3MF.')
                 for entry in entries:
-                    maximum = 65536 if entry.filename == 'recipe.json' else 32 * 1024 * 1024 if entry.filename.startswith('source.') else 64 * 1024 * 1024
+                    maximum = 65536 if entry.filename == 'recipe.json' else 32 * 1024 * 1024 if entry.filename.startswith('source.') else MAX_FILE
                     if (not 0 < entry.file_size <= maximum or entry.flag_bits & 1 or
                             entry.file_size > max(1, entry.compress_size) * 300 or
                             (entry.external_attr >> 16) & 0o170000 == 0o120000):

@@ -33,13 +33,18 @@ Please open a private security advisory on the repository (Security → Report a
 - Camera images are never returned through MCP.
 - The bridge file is pinned by SHA-256 in `app/agents/binding.json`; a modified bridge is refused.
 
+**Built-in assistant (off by default).**
+- The model only receives reading tools and proposals. An action runs after a click on a card built by the server from checked arguments; the model's own text cannot confirm anything. A card works once, expires after five minutes and is dropped if the current print changed.
+- The chat routes need a CSRF token and a same-origin `Origin`, and the MCP bridge cannot call them.
+- The model server must be at a loopback, private or Tailscale address. It receives the conversation and what the tools read, including file names. Use a token or restrict access to that server: Vitrous does not protect it.
+
 **Files.**
 - Uploads are size-limited and stored under random identifiers.
 - 3MF archives are checked for entry count, total size and compression ratio, and XML with DTD or entities is ignored.
 - Names sent to the printer are reduced to `[A-Za-z0-9_.-]`.
 - CSV exports escape formula characters.
 
-**Outbound connections.** Vitrous only talks to the printer at a private IPv4 address, and to optional ntfy and Ollama services on loopback. Redirects and environment proxies are ignored for these connections.
+**Outbound connections.** Vitrous only talks to the printer at a private IPv4 address, to optional ntfy and Ollama services on loopback, and to the assistant's model server on the private network when one is chosen in the interface or with `ATELIER_CHAT_URL`. Redirects and environment proxies are ignored for these connections.
 
 ## What Vitrous does not protect
 

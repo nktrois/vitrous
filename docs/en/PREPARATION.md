@@ -84,7 +84,7 @@ Example, after inspection and material confirmation:
 
 `request_id` and `run_id` use lowercase letters, digits, `-` and `_`. Refusals name the check or argument that failed, so a model can correct itself.
 
-Sources are limited to 32 MiB, 250,000 triangles, 64 parts and 250 mm per axis. Only closed STL files and assembled 3MF files in millimetres are accepted. Settings and G-code inside a source project are never executed. A finished request is reused only if model, arguments, profiles and engine checksums match.
+Sources are limited to 32 MiB, 250,000 triangles per part and one million in total, 64 parts and 250 mm per axis. A sliced plate can be up to 256 MiB, with 512 MiB of G-code once unpacked; it is checked as a stream. On a small server, importing a large plate can take several minutes. The 3D replay stays limited to 128 MiB of G-code. Only closed STL files and assembled 3MF files in millimetres are accepted. Settings and G-code inside a source project are never executed. A finished request is reused only if model, arguments, profiles and engine checksums match.
 
 ## Records
 

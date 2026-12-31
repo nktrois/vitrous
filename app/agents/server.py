@@ -339,7 +339,17 @@ def main():
             raw = sys.stdin.read(65537)
             if len(raw) > 65536:
                 raise ValueError('Arguments trop volumineux.')
-            print(json.dumps(adapter.call(args.call, json.loads(raw or '{}')), ensure_ascii=False))
+            try:
+                arguments = json.loads(raw or '{}')
+            except ValueError:
+                raise ValueError('Invalid JSON.') from None
+            try:
+                value = adapter.call(args.call, arguments)
+            except ValueError as error:
+                # Same text as an MCP reply: a refusal must say what to correct.
+                print(json.dumps({'error': str(error)[:500]}, ensure_ascii=False))
+                return 1
+            print(json.dumps(value, ensure_ascii=False))
         else:
             while True:
                 line = sys.stdin.readline(65538)

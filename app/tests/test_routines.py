@@ -176,7 +176,7 @@ class LightTests(Base):
         self.fake.control.assert_not_called()
         self.assertTrue(self.observe(state('ready', '', light='open'), now + 5 + 121))
         self.fake.control.assert_called_once_with('lightControl_cmd', {'status': 'close'})
-        self.assertIsNone(self.observe(state('ready', '', light='open'), now + 300))
+        self.assertIsNone(self.observe(state('ready', '', light='close'), now + 300))
         self.assertEqual(self.fake.control.call_count, 1)
 
     def test_nothing_when_disabled_or_light_already_off_or_never_printed(self):

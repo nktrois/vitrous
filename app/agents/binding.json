@@ -1,5 +1,5 @@
 {
   "bridge": "../agent.py",
-  "sha256": "261c3bf516d6c2cc75b45ae9c950afc3bc9ce92651180dae4ee8a7a1997a24fa",
-  "app_version": "0.2.0"
+  "sha256": "d578e15e1a6c2a7ca451a95331ae5e669a5da53cde2fddb671dbb2f4dc191683",
+  "app_version": "0.3.0"
 }

@@ -129,7 +129,7 @@ def _rpc(bridge,message):
         if method=='initialize':
             requested=params.get('protocolVersion')
             result={'protocolVersion':requested if requested in ('2025-11-25','2025-06-18','2025-03-26','2024-11-05') else '2024-11-05',
-                    'capabilities':{'tools':{'listChanged':False}},'serverInfo':{'name':'vitrous','version':'0.1.0'}}
+                    'capabilities':{'tools':{'listChanged':False}},'serverInfo':{'name':'vitrous','version':runtime.VERSION}}
         elif method=='ping':result={}
         elif method=='tools/list':result={'tools':TOOLS}
         elif method=='tools/call':

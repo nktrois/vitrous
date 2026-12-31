@@ -7,11 +7,28 @@ import re
 import xml.etree.ElementTree as ET
 import zipfile
 ROOT = Path(__file__).resolve().parent
+MAX_ARCHIVE = 768 * 1024 * 1024
+MAX_GCODE = 512 * 1024 * 1024
+MAX_LINE = 1024 * 1024
+MARKER = re.compile(r'^\s*;\s*(?:TYPE|FEATURE):\s*(.*)')
+FORBIDDEN = re.compile('^(?:M(?:112|502|997)|RUN_SHELL_COMMAND|SAVE_CONFIG)\\b')
+TOOL = re.compile('^T(\\d+)\\s*$')
+FIELD = re.compile('([XYZEST])\\s*([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))')
+
+
+def gcode_lines(path, name):
+    """Lines of the sliced plate, one at a time: a large plate is hundreds of megabytes of text."""
+    with zipfile.ZipFile(path) as package, package.open(name) as stream:
+        while raw := stream.readline(MAX_LINE + 1):
+            if len(raw) > MAX_LINE:
+                raise ValueError('Slice check failed: a G-code line is too long.')
+            yield from raw.decode('utf-8').splitlines()
+
 
 def validate(path, recipe):
     with zipfile.ZipFile(path) as package:
         items = package.infolist()
-        if not (len(items) <= 1000 and sum((item.file_size for item in items)) <= 256 * 1024 * 1024):
+        if not (len(items) <= 1000 and sum((item.file_size for item in items)) <= MAX_ARCHIVE):
             raise ValueError('Slice check failed: the sliced archive is too large or holds too many entries.')
         if any(item.file_size > max(1, item.compress_size) * 300 for item in items):
             raise ValueError('Excessive 3MF compression ratio.')
@@ -22,13 +39,15 @@ def validate(path, recipe):
         codes = [name for name in package.namelist() if name.lower().endswith('.gcode')]
         if not len(codes) == 1:
             raise ValueError('Exactly one sliced plate is required')
-        gcode_bytes = package.read(codes[0])
-        if not len(gcode_bytes) < 128 * 1024 * 1024:
-            raise ValueError('Slice check failed: the G-code is larger than 128 MB.')
-        gcode = gcode_bytes.decode('utf-8')
+        if package.getinfo(codes[0]).file_size >= MAX_GCODE:
+            raise ValueError('Slice check failed: the G-code is larger than 512 MB.')
         md5_name = codes[0] + '.md5'
         if md5_name in package.namelist():
-            if not package.read(md5_name).decode().strip().lower() == hashlib.md5(gcode_bytes).hexdigest():
+            digest = hashlib.md5()
+            with package.open(codes[0]) as stream:
+                while chunk := stream.read(1024 * 1024):
+                    digest.update(chunk)
+            if not package.read(md5_name).decode().strip().lower() == digest.hexdigest():
                 raise ValueError('Slice check failed: the G-code checksum does not match the archive.')
         settings = json.loads(package.read('Metadata/project_settings.config'))
         def xml(name):
@@ -110,22 +129,22 @@ def validate(path, recipe):
     first_layer_tools = set()
     support_segments = 0
     feature = ''
-    for line in gcode.splitlines():
-        marker = re.match(r'^\s*;\s*(?:TYPE|FEATURE):\s*(.*)', line)
+    for line in gcode_lines(path, codes[0]):
+        marker = MARKER.match(line)
         if marker:
             feature = marker[1].strip().casefold()
         command = line.split(';', 1)[0].strip()
         if not command:
             continue
-        if not not re.match('^(?:M(?:112|502|997)|RUN_SHELL_COMMAND|SAVE_CONFIG)\\b', command):
+        if FORBIDDEN.match(command):
             raise ValueError('Unexpected machine-management command')
-        match = re.match('^T(\\d+)\\s*$', command)
+        match = TOOL.match(command)
         if match:
             tool = int(match[1])
             if not tool in expected:
                 raise ValueError('Slice check failed: the G-code selects a tool with no assigned filament.')
             continue
-        fields = {key: float(value) for key, value in re.findall('([XYZEST])\\s*([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))', command)}
+        fields = {key: float(value) for key, value in FIELD.findall(command)}
         op = command.split()[0]
         if op in ('M104', 'M109') and 'S' in fields:
             if not 0 <= fields['S'] <= 320:
@@ -191,10 +210,12 @@ def validate(path, recipe):
         raise ValueError('Slice check failed: the G-code stops below the model height.')
     if recipe.get('chamber_celsius', 0)>0 and recipe['chamber_celsius'] not in chamber_targets:
         raise ValueError('Requested chamber heating is missing from the sliced file.')
+    with path.open('rb') as stream:
+        file_digest = hashlib.file_digest(stream, 'sha256').hexdigest()
     return {'slice_checks_passed': True, 'quality': recipe.get('quality'), 'supports': recipe.get('supports'),
             'process_settings_verified': bool(effective), 'supports_generated': support_segments > 0,
             'support_extrusion_segments': support_segments, 'slicer_support_flag': plate_info.get('support_used') == 'true',
-            'printer_profile': recipe['printer'], 'single_sliced_plate': True, 'filaments': [expected[index] for index in sorted(expected)], 'part_assignments_verified': True, 'extruding_xy_moves_checked': sum(segments.values()), 'per_tool_extrusion_segments': segments, 'all_extrusion_targets_inside_plate': True, 'max_extrusion_z_mm': max_z, 'bed_celsius': recipe['bed_celsius'], 'max_nozzle_celsius': max(nozzle_targets), 'initial_bed_celsius': recipe['initial_bed_celsius'], 'nozzle_targets_by_tool': {str(index): sorted(values) for index, values in nozzle_targets_by_tool.items()}, 'chamber_heating_disabled': recipe.get('chamber_celsius', 0) == 0, 'chamber_celsius': recipe.get('chamber_celsius', 0), 'chamber_command_targets': sorted(set(chamber_targets)), 'prediction_seconds': int(plate_info['prediction']), 'filament_mass_g': float(plate_info['weight']), 'file': path.name, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'physical_print_tested': False, 'printer_commands': 0}
+            'printer_profile': recipe['printer'], 'single_sliced_plate': True, 'filaments': [expected[index] for index in sorted(expected)], 'part_assignments_verified': True, 'extruding_xy_moves_checked': sum(segments.values()), 'per_tool_extrusion_segments': segments, 'all_extrusion_targets_inside_plate': True, 'max_extrusion_z_mm': max_z, 'bed_celsius': recipe['bed_celsius'], 'max_nozzle_celsius': max(nozzle_targets), 'initial_bed_celsius': recipe['initial_bed_celsius'], 'nozzle_targets_by_tool': {str(index): sorted(values) for index, values in nozzle_targets_by_tool.items()}, 'chamber_heating_disabled': recipe.get('chamber_celsius', 0) == 0, 'chamber_celsius': recipe.get('chamber_celsius', 0), 'chamber_command_targets': sorted(set(chamber_targets)), 'prediction_seconds': int(plate_info['prediction']), 'filament_mass_g': float(plate_info['weight']), 'file': path.name, 'sha256': file_digest, 'physical_print_tested': False, 'printer_commands': 0}
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--file', type=Path, required=True)

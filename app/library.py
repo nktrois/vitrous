@@ -338,7 +338,10 @@ class Store(OriginalStore):
                 c.execute("UPDATE queue SET state=? WHERE id=?",('removed' if body.get('remove') else 'waiting',qid))
                 return {'ok':True}
             if row['state']!='waiting':raise ValueError('Cette entrée ne peut plus être modifiée.')
-            if body.get('remove') is True:c.execute("UPDATE queue SET state='removed' WHERE id=?",(qid,))
+            if body.get('remove') is True:
+                c.execute("UPDATE queue SET state='removed' WHERE id=?",(qid,))
+                if c.execute('SELECT 1 FROM owner_print_requests WHERE queue_id=?',(qid,)).fetchone():
+                    c.execute('INSERT INTO events(created,action,result) VALUES(?,?,?)',(time.time(),'print-request','declined'))
             elif 'note' in body:c.execute('UPDATE queue SET note=? WHERE id=?',(text(body['note'],500),qid))
             else:raise ValueError('Modification inconnue.')
         return {'ok':True}

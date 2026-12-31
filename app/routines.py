@@ -16,6 +16,11 @@ GRACE_SECONDS = 15 * 60
 MAX_AHEAD_SECONDS = 7 * 86400
 MIN_AHEAD_SECONDS = 60
 LIGHT_START_READ_GRACE_SECONDS = 120
+# Switching off is safe to repeat, unlike a print command: read the lamp back and try a few times.
+LIGHT_OFF_ATTEMPTS = 3
+LIGHT_OFF_CHECK_SECONDS = 10
+# A lamp change this soon after a Vitrous command is attributed to that command.
+LIGHT_COMMAND_SECONDS = 20
 
 
 class Routines:
@@ -29,6 +34,10 @@ class Routines:
         self.light_read_deadline = None
         self.light_launch = None
         self.light_due = None
+        self.light_off = None  # automatic switch-off still to be read back
+        self.light_last = None
+        self.light_command = None
+        self.light_refused = None  # file whose lamp was switched off during the print
         self.error = None
         with self.store.db() as c:
             c.execute('''CREATE TABLE IF NOT EXISTS schedules(id TEXT PRIMARY KEY,file_id TEXT NOT NULL,queue_id TEXT,
@@ -149,6 +158,7 @@ class Routines:
     # ---------- lighting at print start and end ----------
     def light_observation(self, state):
         # Observations never send a command; they retain idle/start ordering between ticks.
+        self.light_change(state)
         if not state:
             self.light_seen = False
         elif state['state'] not in ACTIVE:
@@ -158,6 +168,56 @@ class Routines:
             else:
                 self.light_seen = False
 
+    def light_change(self, state):
+        """Note lamp changes Vitrous did not ask for (printer screen, another app, the firmware)."""
+        light = state.get('light') if state else None
+        if not state or state['state'] not in ACTIVE:
+            self.light_refused = None
+        if light not in ('open', 'close'):
+            return
+        previous, self.light_last = self.light_last, light
+        if previous in (None, light):
+            return
+        if light == 'close' and state['state'] in ACTIVE:
+            self.light_refused = state.get('file')
+        elif light == 'open':
+            self.light_refused = None
+        ours = self.light_command and self.light_command[0] == light and time.time() - self.light_command[1] < LIGHT_COMMAND_SECONDS
+        if not ours:
+            self.store.event('light-on' if light == 'open' else 'light-off', 'external')
+
+    def send_light(self, status):
+        self.light_command = (status, time.time())
+        self.app.client().control('lightControl_cmd', {'status': status})
+
+    def switch_off(self, now):
+        self.light_off['attempts'] += 1
+        self.light_off['next'] = now + LIGHT_OFF_CHECK_SECONDS
+        try:
+            self.send_light('close')
+        except PrinterError:
+            self.store.event('light-off', 'unconfirmed')
+            return
+        self.store.event('light-off', 'automatic')
+
+    def check_off(self, state, now):
+        """Read back an automatic switch-off; repeat it a little, then say so rather than assume."""
+        light = state.get('light')
+        if light == 'close':
+            self.light_off = None
+            self.store.event('light-off', 'confirmed')
+            return None
+        if now < self.light_off['next']:
+            return None
+        if self.light_off['attempts'] < LIGHT_OFF_ATTEMPTS:
+            self.switch_off(now)
+            return True
+        self.store.alert('light', 'light-off-' + uuid.uuid4().hex, 'Extinction non confirmée',
+                         'La lumière ne s’est pas éteinte après l’impression, ou l’imprimante n’a pas répondu. Éteins-la dans Vitrous ou sur l’imprimante.',
+                         'warning')
+        self.light_off = None
+        return None
+
     def light_job_id(self, state):
         with self.store.db() as c:
             row = c.execute('SELECT id FROM jobs WHERE file=? AND state IN (' +
@@ -165,8 +225,12 @@ class Routines:
                             (state['file'], *ACTIVE)).fetchone()
         return row['id'] if row else None
 
-    def manual_light(self, state):
+    def manual_light(self, state, status=None):
+        # The owner's choice replaces any automatic change still waiting.
         self.light_pending = None
+        if status:
+            self.light_due = self.light_off = None
+            self.light_command = (status, time.time())
         if state['state'] in ACTIVE and state.get('file'):
             self.light_seen, self.light_job = True, self.light_job_id(state)
 
@@ -177,7 +241,7 @@ class Routines:
         self.light_launch = launch_id
         self.store.event('light-on', 'attempting-before-start')
         try:
-            self.app.client().control('lightControl_cmd', {'status': 'open'})
+            self.send_light('open')
             confirmed = False
             for attempt in range(3):
                 if attempt:
@@ -215,7 +279,7 @@ class Routines:
         # wait briefly for a readable lamp state; no command has been attempted yet.
         if changed:
             self.light_pending = None
-            if observed and job and settings['light_on_print_start'] and state.get('light') != 'open':
+            if observed and job and settings['light_on_print_start'] and state.get('light') != 'open' and self.light_refused != state['file']:
                 self.light_pending = job
                 self.light_read_deadline = time.time() + LIGHT_START_READ_GRACE_SECONDS
         if not settings['light_on_print_start']:
@@ -239,7 +303,7 @@ class Routines:
             return None
         self.light_pending = None
         try:
-            self.app.client().control('lightControl_cmd', {'status': 'open'})
+            self.send_light('open')
         except Exception:
             self.store.event('light-on', 'unconfirmed')
             raise
@@ -258,23 +322,25 @@ class Routines:
                 return None
             settings = self.store.settings()
             if not self.app.controls_enabled():
-                self.light_seen, self.light_due, self.light_pending = False, None, None
+                self.light_seen, self.light_due, self.light_pending, self.light_off = False, None, None, None
                 return None
             active = state['state'] in ACTIVE
             if active or status['pending_launch']:
                 self.was_active = self.was_active or active
-                self.light_due = None
+                self.light_due = self.light_off = None
                 return self.light_start(state, settings)
             self.light_start(state, settings)
             if not settings['light_off_after_print']:
                 self.was_active = False
-                self.light_due = None
+                self.light_due = self.light_off = None
                 return None
             if state['state'] not in IDLE | {'completed', 'cancelled', 'canceled', 'error'}:
                 return None
             if self.was_active:
                 self.was_active = False
                 self.light_due = now + 60 * settings['light_off_delay']
+            if self.light_off:
+                return self.check_off(state, now)
             if self.light_due is None or now < self.light_due:
                 return None
             # A new print can have started at the printer since the cached observation.
@@ -285,11 +351,13 @@ class Routines:
                 return self.light_start(state, settings)
             if state['state'] not in IDLE | {'completed', 'cancelled', 'canceled', 'error'}:
                 return None
+            if state.get('light') is None and now < self.light_due + LIGHT_START_READ_GRACE_SECONDS:
+                return None  # lamp state briefly unknown: read again before giving up
             self.light_due = None
             if state.get('light') != 'open':
                 return None
-            self.app.client().control('lightControl_cmd', {'status': 'close'})
-            self.store.event('light-off', 'automatic')
+            self.light_off = {'attempts': 0, 'next': now}
+            self.switch_off(now)
         return True
 
     def tick(self):

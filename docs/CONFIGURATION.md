@@ -13,6 +13,9 @@ Les préfixes `ATELIER_` et `atelier_*` sont conservés dans cette première ext
 | `ATELIER_NTFY_URL` | `http://127.0.0.1:2586` | Racine de ntfy local facultatif |
 | `ATELIER_OLLAMA_URL` | `http://127.0.0.1:11434` | Racine d’Ollama local facultatif |
 | `ATELIER_OLLAMA_EXCLUDE` | vide | Noms de modèles locaux à exclure, séparés par des virgules |
+| `ATELIER_CHAT_URL` | vide | Racine du serveur de modèle pour l’assistant intégré, par exemple `http://10.42.7.21:1234`. Réseau privé uniquement ; le choix fait dans Automatisations le remplace |
+| `ATELIER_CHAT_MODEL` | vide | Modèle proposé par défaut ; sinon, celui déjà chargé dans LM Studio |
+| `ATELIER_CHAT_KEY` | vide | Jeton du serveur de modèle, s’il en demande un |
 | `ATELIER_UNVERIFIED_CONTROL` | vide | `1` autorise les commandes sur un modèle pas encore vérifié (Adventurer 5M, 5M Pro, AD5X) |
 | `ATELIER_LANGUAGE` | `fr` | Langue des notifications ntfy envoyées par le serveur : `fr` ou `en`. L’interface, elle, suit le navigateur ou le bouton FR/EN |
 
@@ -59,6 +62,10 @@ Installer ntfy séparément. Dans **Automatisations**, renseigner le canal suivi
 ## Modèle local pour les outils
 
 Le pilotage depuis LM Studio utilise son support MCP natif ; le modèle se choisit dans LM Studio. Ce parcours ne dépend pas d’Ollama. Voir [LM_STUDIO.md](LM_STUDIO.md). La vision décrite ci-dessous reste une intégration distincte.
+
+## Assistant intégré
+
+Installation, utilisation et limites : [ASSISTANT.md](ASSISTANT.md).
 
 ## Vision locale facultative
 

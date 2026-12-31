@@ -9,11 +9,14 @@ flowchart LR
   S --> D[Volume privé : SQLite et fichiers]
   S --> N[ntfy local facultatif]
   S --> O[Ollama local facultatif]
+  S --> A[Modèle de l’assistant, facultatif, réseau privé]
 ```
 
 `server.py` sert l’interface, contrôle les requêtes et coordonne la machine. `printer.py` contient le protocole LAN, avec découverte ciblée et caméra. `storage.py` et `library.py` gèrent bibliothèque, file et historique. `media.py` partage la caméra et enregistre les images ; `replay.py` conserve les mesures. `calibration.py`, `diagnostics.py` et `dossiers.py` ajoutent le carnet, le suivi de santé et les exports.
 
 `agent.py` appelle uniquement une liste fixe d’API locales. `agents/server.py` expose le contrat MCP, les ressources et les prompts, avec profil de lecture seule et liaison vérifiée. Ni shell libre ni chemin de fichier arbitraire dans les outils de pilotage.
+
+`chat.py` relie l’assistant intégré à un modèle du réseau privé. Il lit par la même passerelle que le MCP ; ses actions deviennent des cartes que seul un clic dans l’interface exécute. Voir [ASSISTANT.md](ASSISTANT.md).
 
 Les contrôles de lancement restent côté serveur : fichier approprié, état récent, associations, challenge temporaire et confirmation de plateau. L’interface humaine et l’agent n’ont pas deux logiques de commande différentes.
 

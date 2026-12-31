@@ -36,7 +36,7 @@ class WorkshopHTTPTests(unittest.TestCase):
         for path in ('/','/theme.css','/application.mjs','/view-model.mjs','/viewer.mjs','/manifest.webmanifest','/icon.svg','/widget.html','/api/overview','/api/settings','/api/queue','/api/parts','/api/spools','/api/alerts','/api/automations','/api/connection'):
             with self.subTest(path=path):self.assertEqual(self.call(path)[0],200)
     def test_every_mutation_requires_csrf(self):
-        paths=('/api/vision/worker','/api/print-requests','/api/settings','/api/parts','/api/files/meta','/api/files/trash','/api/queue/add','/api/queue/update','/api/spools/save','/api/spools/slot','/api/jobs/feedback','/api/jobs/account','/api/alerts/read','/api/notifications/config','/api/notifications/test','/api/vision/analyze','/api/timelapse/delete','/api/discover')
+        paths=('/api/vision/worker','/api/slicer/worker','/api/print-requests','/api/settings','/api/parts','/api/files/meta','/api/files/trash','/api/queue/add','/api/queue/update','/api/spools/save','/api/spools/slot','/api/jobs/feedback','/api/jobs/account','/api/alerts/read','/api/notifications/config','/api/notifications/test','/api/vision/analyze','/api/timelapse/delete','/api/discover')
         for path in paths:
             with self.subTest(path=path):self.assertEqual(self.call(path,{},False)[0],403)
     def test_legacy_agent_cannot_mint_or_use_a_start_challenge_without_owner_origin(self):

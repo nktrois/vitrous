@@ -1,6 +1,11 @@
 """Refused tool arguments name the field and the expected form, without echoing the value."""
 import importlib.util
+import json
+import os
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,6 +49,22 @@ class ArgumentErrorTests(unittest.TestCase):
         arguments = self.base()
         del arguments['quality']
         self.assertIn('missing quality', self.refused(arguments))
+
+    def test_command_line_prints_the_real_refusal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            incoming = Path(folder)/'incoming'
+            incoming.mkdir()
+            corners = [(0, 0, 0), (252, 0, 0), (0, 10, 0), (0, 0, 10)]
+            facets = ''.join('facet normal 0 0 0\nouter loop\n' + ''.join('vertex %g %g %g\n' % corners[i] for i in face) + 'endloop\nendfacet\n'
+                             for face in ((0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)))
+            (incoming/'long.stl').write_text('solid t\n' + facets + 'endsolid t\n', encoding='ascii')
+            process = subprocess.run([sys.executable, '-B', str(ROOT/'app/agents/server.py'), '--call', 'atelier_slicer_inspect', '--preparation-only'],
+                                     input=json.dumps({'model': 'long.stl'}), capture_output=True, text=True, encoding='utf-8', timeout=60,
+                                     env={**os.environ, 'VITROUS_PREPARATION_DATA': folder})
+        self.assertEqual(process.returncode, 1)
+        message = json.loads(process.stdout)['error']
+        self.assertIn('252 x 10 x 10 mm', message)
+        self.assertIn('250 mm', message)
 
     def test_valid_arguments_pass(self):
         self.module.validate(self.base(), self.prepare)

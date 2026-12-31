@@ -10,7 +10,9 @@ Application web, pilote LAN Flashforge (Creator 5 Pro vérifiée ; Adventurer 5M
 - Worker de vision PC relié au serveur pendant ces impressions, avec alertes sur le téléphone ; détails et limites dans le [compte rendu](essais/multimateriaux-et-vigie-2026-11-30.md).
 - Dépôt public créé à partir d’un export propre, sans l’historique de travail.
 
-## Prochaines étapes
+## Pistes, sans calendrier
+
+La v0.3.0 est la version finale prévue : la suite se limitera à des corrections. Ces points restent ouverts pour qui voudrait les reprendre.
 
 - Évaluer la vision sur une série d’incidents réels, et capturer les images quand la tête ne cache pas la pièce.
 - Rejouer le parcours Docker standard sur une machine vierge (`docker compose up`, santé, jeton, redémarrage). Tester ollmcp.

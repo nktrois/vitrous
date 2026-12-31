@@ -140,12 +140,21 @@ class Preparation(Base):
         try:
             if payload is None:
                 request = urllib.request.Request(url + path, headers=headers)
-                with opener.open(request, timeout=180) as response:
-                    raw = response.read(maximum + 1)
+                for attempt in range(2):
+                    try:
+                        with opener.open(request, timeout=180) as response:
+                            raw = response.read(maximum + 1)
+                        break
+                    except urllib.error.HTTPError:
+                        raise
+                    except OSError:
+                        # Reading twice is harmless; an import is never repeated.
+                        if attempt:
+                            raise
             else:
                 with payload.open('rb') as stream:
                     request = urllib.request.Request(url + path, data=stream, headers=headers)
-                    with opener.open(request, timeout=180) as response:
+                    with opener.open(request, timeout=900) as response:
                         raw = response.read(maximum + 1)
             if len(raw) > maximum:
                 raise ValueError('Preparation response too large.')
@@ -158,7 +167,7 @@ class Preparation(Base):
                     message = ''
                 if message:
                     raise ValueError(str(message)[:300]) from None
-            raise ValueError('Vitrous import unavailable or refused. Check the server and access token; no print was started.') from None
+            raise ValueError(f'Vitrous import unavailable or refused (HTTP {error.code}). Check the server and access token; no print was started.') from None
 
     def stage(self, file_id):
         rows = json.loads(self.request('/api/files'))['files']

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitrous: local web app and MCP tools for Flashforge printers</title>
+<meta name="description" content="Follow and drive a Flashforge printer from your own network. Claude, GPT, Gemini or a local model can slice a part and ask to print it. You confirm.">
+<meta name="author" content="nktrois (Hugo Lefer)">
+<meta name="theme-color" content="#171a1d">
+<link rel="canonical" href="https://nktrois.github.io/vitrous/">
+<link rel="alternate" hreflang="en" href="https://nktrois.github.io/vitrous/">
+<link rel="alternate" hreflang="fr" href="https://nktrois.github.io/vitrous/fr/">
+<link rel="alternate" hreflang="x-default" href="https://nktrois.github.io/vitrous/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vitrous">
+<meta property="og:title" content="Vitrous: local web app and MCP tools for Flashforge printers">
+<meta property="og:description" content="Follow and drive a Flashforge printer from your own network. Claude, GPT, Gemini or a local model can slice a part and ask to print it. You confirm.">
+<meta property="og:url" content="https://nktrois.github.io/vitrous/">
+<meta property="og:image" content="https://nktrois.github.io/vitrous/images/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Vitrous", "description": "Follow and drive a Flashforge printer from your own network. Claude, GPT, Gemini or a local model can slice a part and ask to print it. You confirm.", "url": "https://nktrois.github.io/vitrous/", "inLanguage": ["en", "fr"], "softwareVersion": "0.3.0", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows, Linux", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "downloadUrl": "https://github.com/nktrois/vitrous", "license": "https://www.gnu.org/licenses/agpl-3.0.html", "image": "https://nktrois.github.io/vitrous/images/social.jpg", "author": {"@type": "Person", "name": "Hugo Lefer", "alternateName": "nktrois", "url": "https://github.com/nktrois"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav><div class="w">
+<a class="brand" href="./"><img src="images/mark.svg" width="32" height="32" alt="">Vitrous</a>
+<a class="o" href="#features">What it does</a>
+<a class="o" href="#ai">With an AI</a>
+<a class="o" href="#prints">Real prints</a>
+<a class="o" href="#install">Install</a>
+<a href="https://github.com/nktrois/vitrous">GitHub</a>
+<a class="lang" href="fr/" lang="fr" hreflang="fr">Français</a>
+</div></nav>
+<main id="main">
+<div class="w hero">
+<div><h1>Your Flashforge printer, on your own network, with an AI if you want one</h1>
+<p class="lead">Vitrous is a small web app that runs at home. It shows the camera, the print in progress and the loaded filaments. An AI can slice a part and ask to print it, but nothing starts until you confirm.</p>
+<div class="go"><a class="b p" href="#install">Install it</a><a class="b" href="https://github.com/nktrois/vitrous">Code on GitHub</a></div>
+<p class="s">Free software (AGPL). Python only, no package to install and no Vitrous cloud. Tested on a real Creator 5 Pro.</p></div>
+<figure><video src="images/ghost-timelapse.mp4" poster="images/ghost-timelapse.jpg" width="480" height="360" autoplay muted loop playsinline controls preload="auto" aria-label="The real timelapse of a figurine in four materials: PLA, ASA, PETG and TPU. A model running on a home PC matched each part to a loaded spool. Its first print failed; this is the second, with a stronger purge tower."></video>
+<figcaption>The real timelapse of a figurine in four materials: PLA, ASA, PETG and TPU. A model running on a home PC matched each part to a loaded spool. Its first print failed; this is the second, with a stronger purge tower.</figcaption></figure>
+</div>
+<section id="features"><div class="w"><h2>The whole printer on one page</h2>
+<figure class="shot"><a href="images/assistant-dark.png"><img src="images/assistant-dark.png" width="2880" height="1616" loading="lazy" alt="Vitrous overview during a print: camera, built-in assistant with a confirmation card, progress and temperatures"></a><figcaption>The interface during a simulated print. It is in English and French, and works on a phone too.</figcaption></figure>
+<div class="three">
+<div><h3>Follow</h3><p>Camera, layers, time left, temperature of each head and loaded materials. Every print keeps its timelapse and its readings, and alerts can reach your phone.</p></div>
+<div><h3>Prepare and print</h3><p>A library for your STL, STEP, 3MF and G-code files, with a 3D preview. You can start a print now or schedule it. Plate, profile and filaments are checked first.</p></div>
+<div><h3>Ask</h3><p>A chat panel sits beside the camera, answered by your own model in LM Studio or Ollama. It reads the printer and the queue. Each action waits for your click.</p></div>
+</div></div></section>
+<section id="ai"><div class="w"><h2>The AI asks, you decide</h2><p>The model never talks to the printer. It goes through Vitrous, which applies the same checks to a person and to an AI.</p>
+<div class="two"><ol><li>The model reads the real state of the printer and the loaded spools.</li><li>It has the part sliced with OrcaSlicer. Vitrous checks the file.</li><li>It asks for the print. The request waits, nothing starts.</li><li>You look at the plate, the profile and the filaments, then you start it or decline it.</li><li>Vitrous sends the file and follows the print.</li></ol>
+<figure><a href="images/how-it-works-en-dark.png"><img src="images/how-it-works-en-dark.png" width="1920" height="1200" loading="lazy" alt="Diagram: an AI client talks MCP to the Vitrous bridge and to the slicing companion; Vitrous checks everything, waits for your confirmation and drives the printer over the local network"></a></figure></div>
+<p style="margin-top:28px">Vitrous works with any client that speaks MCP, and has been tried with Claude, GPT and Gemini. With those, the printer state and file names go to their provider, but never the camera images. With a local model, nothing leaves your network.</p></div></section>
+<section id="prints"><div class="w"><h2>Parts that were really printed</h2>
+<div class="three">
+<div><img src="images/ghost-photo.webp" width="720" height="613" loading="lazy" alt="The finished ghost figurine: white body, black eyes and mouth, red tongue, grey base"><h3>Four materials</h3><p>The finished ghost: white PLA body, black ASA eyes and mouth, red PETG tongue, grey TPU base. 193 layers on four toolheads.</p></div>
+<div><video src="images/saturn-four-colours.mp4" poster="images/proof-saturn.webp" width="480" height="360" muted loop playsinline controls preload="none" aria-label="Timelapse of a four-colour Saturn tray printing on the Creator 5 Pro"></video><h3>Four colours, with GPT</h3><p>GPT sliced this Saturn tray and started it through Vitrous. The printer finished it in 1 h 19.</p></div>
+<div><video src="images/local-model-print.mp4" poster="images/local-model-print.jpg" width="400" height="300" muted loop playsinline controls preload="none" aria-label="Timelapse of an ASA part with tree supports printing on the Creator 5 Pro"></video><h3>With a model on a home PC</h3><p>Qwen3 Coder, running in LM Studio, sliced this ASA part and followed it to the last of its 185 layers.</p></div>
+</div>
+<div class="two" style="margin-top:44px"><figure><img src="images/proof-tower.webp" width="640" height="480" loading="lazy" alt="Printer camera image: the purge tower lies on its side with red strings on the plate"></figure>
+<div><h3>The first ghost failed</h3><p>At layer 109, the purge tower came loose and fell over. I cancelled the print.</p><p>The tower is now wider, with a brim. The vision model had seen nothing, so its instructions were rewritten. Shown the photo of the fallen tower again, a larger model spotted it.</p><p>Image review remains a simple opinion: it can be wrong, and it never stops a print.</p><p><a href="https://github.com/nktrois/vitrous/blob/main/docs/essais/multimateriaux-et-vigie-2026-11-30.md">The full report, mistakes included (in French)</a></p></div></div></div></section>
+<section id="printers"><div class="w"><h2>Which printers?</h2>
+<table><tbody>
+<tr><th scope="row">Creator 5 Pro</th><td>Tested on a real machine: monitoring, control and slicing.</td></tr>
+<tr><th scope="row">Adventurer 5M, 5M Pro, AD5X</th><td>Not tried on a real machine yet. Monitoring only by default.</td></tr>
+<tr><th scope="row">Other brands</th><td>Not supported. Bambu Lab, Prusa, Klipper and OctoPrint use other protocols.</td></tr>
+</tbody></table></div></section>
+<section id="install"><div class="w"><h2>Install it</h2>
+<div class="two top" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))">
+<div><h3>On Windows</h3><ol><li>Install <a href="https://www.python.org/downloads/">Python</a> 3.11 or newer.</li><li><a href="https://github.com/nktrois/vitrous">Download Vitrous</a> from GitHub.</li><li>Double-click <strong>Start-Vitrous.cmd</strong>. The page opens in your browser.</li></ol></div>
+<div><h3>On a server, with Docker</h3><pre><code>docker compose up -d --build</code></pre><p>The app only listens on the machine itself. To reach it from your phone, put it behind your own VPN.</p></div>
+<div><h3>Connect the printer</h3><p>In <strong>Connection</strong>, enter the IP address and the access code shown on the printer. In “LAN only” mode, the Flashforge cloud app stops working with it. You can also use the camera only and keep that app.</p></div>
+<div><h3>Connect an AI</h3><p>For example with Claude Code, read-only to begin with:</p><pre><code>claude mcp add --scope user vitrous -- py -3 -B C:/path/vitrous/app/agents/server.py --stdio --read-only</code></pre><p><a href="https://github.com/nktrois/vitrous/blob/main/docs/en/AI_CLIENTS.md">The other clients</a>. To let the AI slice, <a href="https://github.com/nktrois/vitrous/blob/main/docs/en/PREPARATION.md">add OrcaSlicer</a> on a Windows PC (Creator 5 Pro only).</p></div>
+</div>
+<div class="warn"><p><strong>Read this first.</strong> A printer heats to 300 °C and moves on its own. Vitrous cannot see what is lying on the plate and does not replace your supervision. If the printer gives no clear answer, it never retries by itself. <a href="https://github.com/nktrois/vitrous/blob/main/SECURITY.md">What Vitrous protects, and what it does not</a></p></div></div></section>
+<section id="status"><div class="w"><h2>Where it stands</h2><p>Version 0.3.0, planned as the final one: from here on, fixes only.</p><p>Still to verify: image review on a series of real incidents, slicing on Linux, and the Adventurer 5M, 5M Pro and AD5X on real machines.</p>
+<p><a href="https://github.com/nktrois/vitrous/blob/main/README.md">Full documentation</a></p></div></section>
+</main>
+<footer><div class="w"><h3>Author and licence</h3><p>Designed and developed by <a href="https://github.com/nktrois">nktrois</a> (Hugo Lefer). Vitrous is free software under the <a href="https://github.com/nktrois/vitrous/blob/main/LICENSE">GNU Affero General Public License v3.0 or later</a>, without any warranty. The name and the logo are not covered by it. Independent project, not affiliated with Flashforge.</p></div></footer>
+</body>
+</html>

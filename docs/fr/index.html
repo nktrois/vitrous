@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitrous : application locale et MCP pour imprimantes Flashforge</title>
+<meta name="description" content="Suivre et piloter une imprimante Flashforge depuis chez toi. Claude, GPT, Gemini ou un modèle local peut trancher et demander l’impression. Tu confirmes.">
+<meta name="author" content="nktrois (Hugo Lefer)">
+<meta name="theme-color" content="#171a1d">
+<link rel="canonical" href="https://nktrois.github.io/vitrous/fr/">
+<link rel="alternate" hreflang="en" href="https://nktrois.github.io/vitrous/">
+<link rel="alternate" hreflang="fr" href="https://nktrois.github.io/vitrous/fr/">
+<link rel="alternate" hreflang="x-default" href="https://nktrois.github.io/vitrous/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vitrous">
+<meta property="og:title" content="Vitrous : application locale et MCP pour imprimantes Flashforge">
+<meta property="og:description" content="Suivre et piloter une imprimante Flashforge depuis chez toi. Claude, GPT, Gemini ou un modèle local peut trancher et demander l’impression. Tu confirmes.">
+<meta property="og:url" content="https://nktrois.github.io/vitrous/fr/">
+<meta property="og:image" content="https://nktrois.github.io/vitrous/images/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Vitrous", "description": "Suivre et piloter une imprimante Flashforge depuis chez toi. Claude, GPT, Gemini ou un modèle local peut trancher et demander l’impression. Tu confirmes.", "url": "https://nktrois.github.io/vitrous/fr/", "inLanguage": ["en", "fr"], "softwareVersion": "0.3.0", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows, Linux", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "downloadUrl": "https://github.com/nktrois/vitrous", "license": "https://www.gnu.org/licenses/agpl-3.0.html", "image": "https://nktrois.github.io/vitrous/images/social.jpg", "author": {"@type": "Person", "name": "Hugo Lefer", "alternateName": "nktrois", "url": "https://github.com/nktrois"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<nav><div class="w">
+<a class="brand" href="./"><img src="../images/mark.svg" width="32" height="32" alt="">Vitrous</a>
+<a class="o" href="#features">Ce qu’elle fait</a>
+<a class="o" href="#ai">Avec une IA</a>
+<a class="o" href="#prints">Vraies impressions</a>
+<a class="o" href="#install">Installer</a>
+<a href="https://github.com/nktrois/vitrous">GitHub</a>
+<a class="lang" href="../" lang="en" hreflang="en">English</a>
+</div></nav>
+<main id="main">
+<div class="w hero">
+<div><h1>Ton imprimante Flashforge, sur ton réseau, avec une IA si tu veux</h1>
+<p class="lead">Vitrous est une petite application web qui tourne chez toi. Elle montre la caméra, l’impression en cours et les filaments chargés. Une IA peut trancher une pièce et demander à l’imprimer, mais rien ne démarre sans ta confirmation.</p>
+<div class="go"><a class="b p" href="#install">L’installer</a><a class="b" href="https://github.com/nktrois/vitrous">Code sur GitHub</a></div>
+<p class="s">Logiciel libre (AGPL). Python seul, aucun paquet à installer, aucun cloud Vitrous. Essayée sur une vraie Creator 5 Pro.</p></div>
+<figure><video src="../images/ghost-timelapse.mp4" poster="../images/ghost-timelapse.jpg" width="480" height="360" autoplay muted loop playsinline controls preload="auto" aria-label="Le vrai timelapse d’une figurine en quatre matières : PLA, ASA, PETG et TPU. Un modèle qui tourne sur un PC à la maison a associé chaque partie à une bobine chargée. Sa première impression a raté ; voici la deuxième, avec une tour de purge renforcée."></video>
+<figcaption>Le vrai timelapse d’une figurine en quatre matières : PLA, ASA, PETG et TPU. Un modèle qui tourne sur un PC à la maison a associé chaque partie à une bobine chargée. Sa première impression a raté ; voici la deuxième, avec une tour de purge renforcée.</figcaption></figure>
+</div>
+<section id="features"><div class="w"><h2>Toute l’imprimante sur une page</h2>
+<figure class="shot"><a href="../images/assistant-dark-fr.png"><img src="../images/assistant-dark-fr.png" width="2880" height="1616" loading="lazy" alt="Vue d’ensemble de Vitrous pendant une impression : caméra, assistant intégré avec une carte de confirmation, avancement et températures"></a><figcaption>L’interface pendant une impression simulée. Elle existe en français et en anglais, et marche aussi sur téléphone.</figcaption></figure>
+<div class="three">
+<div><h3>Suivre</h3><p>Caméra, couches, temps restant, température de chaque tête et matières chargées. Chaque impression garde son timelapse et ses relevés, et les alertes peuvent arriver sur ton téléphone.</p></div>
+<div><h3>Préparer et imprimer</h3><p>Une bibliothèque pour tes fichiers STL, STEP, 3MF et G-code, avec un aperçu 3D. L’impression part tout de suite ou à l’heure choisie. Plateau, profil et filaments sont contrôlés avant.</p></div>
+<div><h3>Demander</h3><p>Une discussion à côté de la caméra, avec ton propre modèle dans LM Studio ou Ollama. Il lit l’imprimante et la file. Chaque action attend ton clic.</p></div>
+</div></div></section>
+<section id="ai"><div class="w"><h2>L’IA demande, tu décides</h2><p>Le modèle ne parle jamais à l’imprimante. Il passe par Vitrous, qui applique les mêmes contrôles à une personne et à une IA.</p>
+<div class="two"><ol><li>Le modèle lit l’état réel de l’imprimante et les bobines chargées.</li><li>Il fait trancher la pièce avec OrcaSlicer. Vitrous contrôle le fichier.</li><li>Il demande l’impression. La demande attend, rien ne démarre.</li><li>Tu regardes le plateau, le profil et les filaments, puis tu lances ou tu refuses.</li><li>Vitrous envoie le fichier et suit l’impression.</li></ol>
+<figure><a href="../images/how-it-works-fr-dark.png"><img src="../images/how-it-works-fr-dark.png" width="1920" height="1200" loading="lazy" alt="Schéma : un client IA parle MCP au pont Vitrous et au compagnon de tranchage ; Vitrous contrôle tout, attend ta confirmation et pilote l’imprimante sur le réseau local"></a></figure></div>
+<p style="margin-top:28px">Vitrous marche avec tout client qui parle MCP, et a été essayée avec Claude, GPT et Gemini. Avec eux, l’état de l’imprimante et les noms de fichiers partent chez leur fournisseur, mais jamais les images de la caméra. Avec un modèle local, rien ne quitte ton réseau.</p></div></section>
+<section id="prints"><div class="w"><h2>Des pièces vraiment imprimées</h2>
+<div class="three">
+<div><img src="../images/ghost-photo.webp" width="720" height="613" loading="lazy" alt="La figurine fantôme finie : corps blanc, yeux et bouche noirs, langue rouge, socle gris"><h3>Quatre matières</h3><p>Le fantôme fini : corps en PLA blanc, yeux et bouche en ASA noir, langue en PETG rouge, socle en TPU gris. 193 couches sur quatre têtes.</p></div>
+<div><video src="../images/saturn-four-colours.mp4" poster="../images/proof-saturn.webp" width="480" height="360" muted loop playsinline controls preload="none" aria-label="Timelapse d’un vide-poche Saturne en quatre couleurs sur la Creator 5 Pro"></video><h3>Quatre couleurs, avec GPT</h3><p>GPT a tranché ce vide-poche Saturne et l’a lancé par Vitrous. L’imprimante l’a terminé en 1 h 19.</p></div>
+<div><video src="../images/local-model-print.mp4" poster="../images/local-model-print.jpg" width="400" height="300" muted loop playsinline controls preload="none" aria-label="Timelapse d’une pièce en ASA avec supports arborescents sur la Creator 5 Pro"></video><h3>Avec un modèle sur un PC à la maison</h3><p>Qwen3 Coder, dans LM Studio, a tranché cette pièce en ASA et l’a suivie jusqu’à la dernière de ses 185 couches.</p></div>
+</div>
+<div class="two" style="margin-top:44px"><figure><img src="../images/proof-tower.webp" width="640" height="480" loading="lazy" alt="Image de la caméra de l’imprimante : la tour de purge couchée et des fils rouges sur le plateau"></figure>
+<div><h3>Le premier fantôme a raté</h3><p>À la couche 109, la tour de purge s’est décollée et couchée. J’ai arrêté l’impression.</p><p>La tour est maintenant plus large, avec une bordure. Le modèle de vision n’avait rien vu : sa consigne a été réécrite. Sur la photo de la tour couchée, un modèle plus gros l’a ensuite repérée.</p><p>L’examen des images reste un simple avis : il peut se tromper, et il n’arrête jamais une impression.</p><p><a href="https://github.com/nktrois/vitrous/blob/main/docs/essais/multimateriaux-et-vigie-2026-11-30.md">Le compte rendu complet, erreurs comprises</a></p></div></div></div></section>
+<section id="printers"><div class="w"><h2>Quelles imprimantes ?</h2>
+<table><tbody>
+<tr><th scope="row">Creator 5 Pro</th><td>Essayée sur une vraie machine : suivi, pilotage et tranchage.</td></tr>
+<tr><th scope="row">Adventurer 5M, 5M Pro, AD5X</th><td>Pas encore essayées sur une vraie machine. Surveillance seule par défaut.</td></tr>
+<tr><th scope="row">Autres marques</th><td>Non prises en charge. Bambu Lab, Prusa, Klipper et OctoPrint utilisent d’autres protocoles.</td></tr>
+</tbody></table></div></section>
+<section id="install"><div class="w"><h2>L’installer</h2>
+<div class="two top" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))">
+<div><h3>Sous Windows</h3><ol><li>Installe <a href="https://www.python.org/downloads/">Python</a> 3.11 ou plus récent.</li><li><a href="https://github.com/nktrois/vitrous">Télécharge Vitrous</a> sur GitHub.</li><li>Double-clique sur <strong>Start-Vitrous.cmd</strong>. La page s’ouvre dans ton navigateur.</li></ol></div>
+<div><h3>Sur un serveur, avec Docker</h3><pre><code>docker compose up -d --build</code></pre><p>L’application n’écoute que sur la machine elle-même. Pour l’ouvrir depuis ton téléphone, passe par ton propre VPN.</p></div>
+<div><h3>Connecter l’imprimante</h3><p>Dans <strong>Connexion</strong>, saisis l’adresse IP et le code d’accès affichés par l’imprimante. En mode « LAN only », l’application cloud de Flashforge ne fonctionne plus avec elle. Tu peux aussi utiliser la caméra seule et garder cette application.</p></div>
+<div><h3>Brancher une IA</h3><p>Par exemple avec Claude Code, en lecture seule pour commencer :</p><pre><code>claude mcp add --scope user vitrous -- py -3 -B C:/chemin/vitrous/app/agents/server.py --stdio --read-only</code></pre><p><a href="https://github.com/nktrois/vitrous/blob/main/docs/CLIENTS_IA.md">Les autres clients</a>. Pour que l’IA puisse trancher, <a href="https://github.com/nktrois/vitrous/blob/main/docs/PREPARATION.md">ajoute OrcaSlicer</a> sur un PC Windows (Creator 5 Pro seulement).</p></div>
+</div>
+<div class="warn"><p><strong>À lire avant.</strong> Une imprimante chauffe à 300 °C et bouge toute seule. Vitrous ne voit pas ce qui traîne sur le plateau et ne remplace pas ta surveillance. Si l’imprimante ne répond pas clairement, elle ne réessaie jamais d’elle-même. <a href="https://github.com/nktrois/vitrous/blob/main/SECURITY.md">Ce que Vitrous protège, et ce qu’elle ne protège pas</a></p></div></div></section>
+<section id="status"><div class="w"><h2>Où en est le projet</h2><p>Version 0.3.0, prévue comme la dernière : la suite se limitera à des corrections.</p><p>Reste à vérifier : l’examen des images sur une série de vrais incidents, le tranchage sous Linux, et les Adventurer 5M, 5M Pro et AD5X sur de vraies machines.</p>
+<p><a href="https://github.com/nktrois/vitrous/blob/main/README.fr.md">Toute la documentation</a></p></div></section>
+</main>
+<footer><div class="w"><h3>Auteur et licence</h3><p>Conçu et développé par <a href="https://github.com/nktrois">nktrois</a> (Hugo Lefer). Vitrous est un logiciel libre sous <a href="https://github.com/nktrois/vitrous/blob/main/LICENSE">licence GNU Affero GPL v3.0 ou ultérieure</a>, sans aucune garantie. Le nom et le logo ne sont pas couverts par cette licence. Projet indépendant, sans lien avec Flashforge.</p></div></footer>
+</body>
+</html>

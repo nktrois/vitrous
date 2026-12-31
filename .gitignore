@@ -24,3 +24,10 @@ config.local
 
 # Owner-authorised documentation photograph; other private frames stay ignored.
 !docs/images/creator-5-pro-saturn-pla.jpg
+# Web page (docs/index.html)
+!docs/images/ghost-timelapse.mp4
+!docs/images/ghost-timelapse.jpg
+!docs/images/saturn-four-colours.mp4
+!docs/images/local-model-print.mp4
+!docs/images/local-model-print.jpg
+!docs/images/social.jpg
